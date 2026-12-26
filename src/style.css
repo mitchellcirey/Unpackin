@@ -425,3 +425,81 @@ body.still *{animation:none!important;transition:none!important}
 #profile:focus-visible{outline-offset:3px}
 #menuButtons #play{position:relative}
 #menuButtons #play::after{content:'';width:5px;height:5px;position:absolute;right:8%;top:32%;background:#fff7ca;box-shadow:0 -5px #fff7ca,0 5px #fff7ca,5px 0 #fff7ca,-5px 0 #fff7ca;animation:wink 2.25s ease infinite}
+
+/* Character fitting room */
+#panel:has(#create){width:min(562px,94vw);padding:19px 23px 24px}
+#panel:has(#create) h2{margin-bottom:5px}
+#mirrorArea,#appearance{display:grid;gap:10px;min-width:0}
+#appearance{margin-top:10px}
+.nameLine{display:flex;align-items:center;gap:14px;justify-content:center}
+#create .nameLine label{white-space:nowrap;font-size:24px}
+#yourName{width:0;margin:0;padding:6px 10px;font-size:23px}
+#fittingRoom{position:relative;overflow:hidden;background:#b9dcca;border:3px solid var(--ink);border-radius:9px;height:clamp(155px,25dvh,212px)}
+#fittingRoom>canvas{position:absolute;height:100%;width:auto;left:50%;top:0;transform:translateX(-50%)}
+#turnLook{position:absolute;right:8px;bottom:10px;width:42px;height:40px;min-width:0}
+#turnLook canvas{width:27px}
+.ageTag{position:absolute;top:7px;left:7px;border:2px solid var(--ink);border-radius:5px;background:var(--paper);font-size:20px;padding:1px 7px 3px}
+#clothing{display:flex;align-items:center;justify-content:center;gap:8px}
+#clothing button{width:54px;height:40px;min-width:42px;font-size:31px;padding-bottom:5px}
+#outfitName{font-size:27px;width:clamp(156px,55%,230px);line-height:1;min-width:0;color:#923f47}
+#looks{grid-template-columns:repeat(6,minmax(0,1fr))}
+#looks button{padding:0 0 4px}
+#looks button canvas{width:100%;max-width:56px}
+#appearance h3{margin:1px 0 0}
+#appearance .actions,#savePlayer{margin:0}
+#create .choices{padding:1px 1px 5px}
+#appearance .actions{margin-top:2px}
+#savePlayer{font-size:29px;padding:6px 26px 10px;min-width:56%}
+#profile canvas:first-child{max-height:100%;width:auto}
+@media(max-height:790px) and (min-width:571px) and (orientation:landscape){
+  #panel:has(#create){width:min(810px,96vw);padding:15px 20px 20px}
+  #create{display:grid;grid-template-columns:1.05fr 1fr;gap:18px}
+  #mirrorArea,#appearance{gap:9px;margin:0;align-content:center}
+  #fittingRoom{height:clamp(135px,34dvh,205px)}
+  #appearance #pets{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  #appearance #pets button{flex-direction:row;min-height:48px;padding:3px 2px 7px;gap:0;font-size:19px}
+  #appearance #pets button canvas{width:39%}
+  #looks button canvas{max-width:45px}
+  #appearance h3{font-size:24px}
+  #savePlayer{font-size:24px;min-height:42px}
+}
+@media(max-width:570px){
+  #panel:has(#create){padding:16px 13px 19px;width:96vw;max-height:95dvh}
+  #panel:has(#create) h2{margin-bottom:7px}
+  #mirrorArea,#appearance{gap:8px}
+  .nameLine{gap:8px}
+  #create .nameLine label{font-size:21px}
+  #yourName{font-size:21px;padding:5px 7px}
+  #fittingRoom{height:clamp(122px,23dvh,195px)}
+  #outfitName{font-size:23px}
+  #appearance h3{font-size:24px}
+  #savePlayer{width:80%;font-size:26px}
+  #turnLook{right:5px;bottom:8px}
+  .ageTag{font-size:18px;padding:1px 4px 2px}
+  #appearance{margin-top:8px}
+}
+@media(max-height:680px) and (orientation:portrait){
+  #panel:has(#create){padding:14px 11px 17px}
+  #panel:has(#create) h2{font-size:28px;margin-bottom:3px}
+  #fittingRoom{height:22dvh}
+  #mirrorArea,#appearance{gap:6px}
+  #appearance #pets button{min-height:44px}
+  #appearance h3{font-size:21px}
+  #looks button canvas{max-width:39px}
+  #clothing button{height:36px}
+  #savePlayer{min-height:40px;font-size:24px;padding:4px 20px 8px}
+}
+@media(max-height:440px) and (orientation:landscape){
+  #panel:has(#create){max-height:96dvh;width:96vw;padding:12px 14px 15px}
+  #create{display:grid;grid-template-columns:1.02fr 1fr;gap:12px}
+  #mirrorArea,#appearance{gap:6px;margin:0;align-content:center}
+  #panel:has(#create) h2{font-size:27px;margin-bottom:6px}
+  #appearance h3{font-size:20px}
+  #savePlayer{min-height:36px;font-size:22px;padding:4px 20px 8px}
+  #looks button canvas{max-width:34px}
+  #appearance #pets button{min-height:39px;font-size:17px;padding-bottom:5px}
+  #clothing button{height:32px}
+  #outfitName{font-size:22px}
+  #yourName{font-size:20px;padding:4px 6px}
+  #fittingRoom{height:clamp(116px,37dvh,157px)}
+}

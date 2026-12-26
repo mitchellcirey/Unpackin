@@ -9,7 +9,7 @@ export function settings(g){
       <div class="optionsArt panorama"></div>
       <div class="settingPair">
         <button id="helpPage" class="label" data-icon="hint">How to play</button>
-        <button id="customize" class="label" data-icon="friends">Name & pet</button>
+        <button id="customize" class="label" data-icon="friends">Character</button>
       </div>
       <label class="volumeStrip">Sounds <input id="volume" type="range" min="0" max="100"><span id="volumeText"></span></label>
       <div class="settingPair">

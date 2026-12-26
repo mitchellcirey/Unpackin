@@ -53,6 +53,12 @@ try{
  await page.mouse.move(1230,155)
  await page.waitForTimeout(550)
  await page.screenshot({path:'.cache/done.png'})
+ const details=await page.evaluate(()=>{
+   const actors=game.stage.moving
+   const hero=actors.find(e=>e.actor),journal=actors.find(e=>e.item?.id==='journal')
+   return {hero:hero.order,deskItem:journal.order,position:[game.walker.x,game.walker.z]}
+ })
+ assert.ok(details.hero>details.deskItem,'Standing between chair and desk '+JSON.stringify(details))
  await click('#continue')
  assert.ok(await page.getByText('All settled in').isVisible())
  await click('#resume')

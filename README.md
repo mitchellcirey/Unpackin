@@ -6,13 +6,13 @@ An original, unhurried Three.js game about making a home on the coast. Open a bo
 
 ![Seaside Bedroom after unpacking all 16 items](previews/11-first-room-complete.png)
 
-[Watch a 30-second gameplay clip](https://mitchellcirey.github.io/Unpackin/gameplay.mp4) · [Preview all 15 locations](previews/room-tour.png) · [See touch placement](previews/10-touch-placement.png)
+[Watch the gameplay clip](https://mitchellcirey.github.io/Unpackin/gameplay.mp4) · [View all six outfits](https://mitchellcirey.github.io/Unpackin/wardrobe.png) · [Preview all 15 locations](previews/room-tour.png) · [See touch placement](previews/10-touch-placement.png)
 
 The album has 60 visits. Each location has its own furniture, four stories and a mix of unpacking, tidying and rearranging. Endless continues with more combinations after the album. A new visitor can start with any location.
 
 ## How to play
 
-- Choose a nickname and a look for your little mover. Pick a pet or choose **No pet**. You can change these later.
+- Give your 20-year-old character a nickname and choose one of six portraits. Each comes with its own outfit. Use the arrows to change clothes, and tap the turn button for a side or back view. Pick a companion or choose **No pet**. Reopen the character screen from the main menu or Settings.
 - Click or tap a moving box, then choose a clear spot. She walks over, collects the item and sets it down. Dragging on a phone shows a magnified view above your finger. A green footprint marks the exact landing spot. Select any loose belonging to move it again.
 - Queue moves as she walks. **Space** finishes the queue. Choose Quick steps or turn motion off in Settings.
 - Tap a cupboard, fridge or dresser to open it. The cabinet button or **C** gives a close-up. Pick a belonging and tap a free **+** to place it on the shelf. Take an item back out by tapping it in the cabinet. Closed doors keep their contents.
@@ -40,6 +40,6 @@ Use Node 22 or newer. Run `npm ci`, then `npm start` for the local development s
 
 Run `npm test` for the room, navigation and placement tests. `npm run check` plays through the album. `npm run check:touch` exercises touch controls, screen sizes, zoom gestures, automatic progression and portable saves with Playwright. Set `PLAYWRIGHT_CHROME` to a local Chromium executable if needed. `npm run previews` makes an illustrated room gallery.
 
-The gameplay clip is a recording of the game with its own sound effects. Run `node tools/film.mjs docs/gameplay.mp4` with FFmpeg available to update it. The clip stays separate from the game download.
+Use `npm run check:cast` to check the character poses, the wardrobe on different screen sizes and save compatibility. The gameplay clip is a recording of the game with its own sound effects. Run `node tools/film.mjs docs/gameplay.mp4` with FFmpeg available to update it. The clip stays separate from the game download.
 
 The art is drawn with integer pixel tools on an orthographic Three.js stage. The harbor panorama was generated with Higgsfield. Foley was generated with ElevenLabs. The two takes of *A Window for the Fern* are played through the Suno player. See [the dependency notices](NOTICES.md) for the libraries and fonts.

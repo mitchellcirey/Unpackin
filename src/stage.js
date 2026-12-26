@@ -33,6 +33,7 @@ export class Stage{
       this.gl.setSize(W,H,false);this.gl.setClearColor(0,0)
     }else this.ctx=this.canvas.getContext('2d')
     this.cache=new Map()
+    this.actorFrames=new Set()
     this.instances=new Map()
     this.static=[];this.moving=[];this.targets=[]
     this.fx=new Pen(W,H)
@@ -107,6 +108,7 @@ export class Stage{
       node.material.dispose()
     }
     this.cache.clear()
+    this.actorFrames.clear()
     this.instances.clear()
     this.static=[];this.moving=[];this.targets=[]
   }
@@ -118,6 +120,19 @@ export class Stage{
     this.fx.clear();this.over.clear()
   }
   place(p,order,x,z,h=0,meta={},lift=0,opacity=1){
+    // Each outfit, carried item and walking pose produces a texture. Keep
+    // a bounded working set even during a long session in the same room.
+    if(meta.actor){
+      this.actorFrames.delete(p)
+      this.actorFrames.add(p)
+      if(this.actorFrames.size>112){
+        const oldest=this.actorFrames.values().next().value
+        const node=this.cache.get(oldest)
+        node.material.map.dispose();node.material.dispose()
+        this.cache.delete(oldest)
+        this.actorFrames.delete(oldest)
+      }
+    }
     const count=this.instances.get(p)||0
     this.instances.set(p,count+1)
     if(count&&!p.copies)p.copies=[]

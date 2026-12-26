@@ -7,7 +7,7 @@ const win='C:/Program Files/ShareX/ffmpeg.exe'
 const ffmpeg=process.env.FFMPEG||(existsSync(win)?win:'ffmpeg')
 const b=await launch()
 const out=process.argv[2]||'previews/Little-Landing-gameplay.mp4'
-const fps=20,total=590
+const fps=20,intro=138,total=590+intro
 await mkdir('previews',{recursive:true})
 await mkdir('.cache',{recursive:true})
 const video='.cache/room-film.mp4'
@@ -22,7 +22,7 @@ try{
   await p.goto(url);await p.waitForFunction(()=>window.game?.ready)
   await p.clock.pauseAt(new Date('2026-01-01T12:00:20Z'))
   await p.evaluate(()=>{
-    game.save.profile.name='Hazel';game.save.pet='Dog';game.save.intro=true
+    game.save.profile.name='Hazel';game.save.pet='Dog';game.save.intro=false
     game.load(0);game.menu(true)
     // Record the game's own foley events on the same clock as the video.
     const start=performance.now()
@@ -32,7 +32,7 @@ try{
     }
   })
   const actions={
-    51:()=>document.getElementById('play').click(),
+    51:()=>document.getElementById('savePlayer').click(),
     64:()=>{game.pointer=[237,250];game.take(game.level.items[0])},
     84:()=>{game.pointer=game.stage.project(60,173,31);game.recalculate()},
     97:()=>game.drop(),
@@ -53,11 +53,16 @@ try{
     551:()=>game.menu(true)
   }
   for(let i=0;i<total;i++){
-    if(actions[i])await p.evaluate(actions[i])
+    if(i===45)await p.evaluate(()=>{document.getElementById('play').click();document.getElementById('yourName').blur()})
+    if(i>=69&&i<=159&&(i-69)%18===0){
+      await p.evaluate(index=>document.querySelectorAll('#looks button')[index].click(),(1+(i-69)/18)%6)
+    }
+    if(i===175)await p.evaluate(()=>document.getElementById('turnLook').click())
+    if(actions[i-intro])await p.evaluate(actions[i-intro])
     await p.clock.runFor(1000/fps)
     const shot=await p.screenshot({type:'png'})
     if(!movie.stdin.write(shot))await once(movie.stdin,'drain')
-    if(i%80===0||[242,398,550].includes(i))console.log(i,await p.evaluate(()=>[game.walker.pose,game.level.title,document.querySelector('#count').textContent]))
+    if(i%100===0||[242,398,550].includes(i-intro))console.log(i,await p.evaluate(()=>[game.walker.pose,game.level.title,document.querySelector('#count').textContent]))
     if(errors.length)throw new Error(errors.join(', '))
   }
   cues=await p.evaluate(()=>window.cues)

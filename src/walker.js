@@ -172,7 +172,7 @@ export class Walker{
     if(this.tour.length){
       const [x,z]=this.tour[0],dx=x-this.x,dz=z-this.z,r=Math.hypot(dx,dz),dist=Math.min(r,dt*54)
       this.x+=dx*dist/r;this.z+=dz*dist/r
-      this.face(dx,dz);this.stride+=dist;this.step=Math.floor(this.stride/7)%4
+      this.face(dx,dz);this.stride+=dist;this.step=1+Math.floor(this.stride/6)%8
       if(r<=dist)this.tour.shift()
     }
     if(!this.tour.length){
@@ -210,7 +210,7 @@ export class Walker{
       const [x,z]=this.aside,dx=x-this.x,dz=z-this.z
       const total=Math.hypot(dx,dz),m=Math.min(total,dt*85)
       this.face(dx,dz)
-      this.stride+=m;this.step=Math.floor(this.stride/7)%4
+      this.stride+=m;this.step=1+Math.floor(this.stride/6)%8
       if(m>=total){this.x=x;this.z=z;this.rest()}
       else{this.x+=m*dx/total;this.z+=m*dz/total}
       return
@@ -227,7 +227,7 @@ export class Walker{
         const r=Math.hypot(dx,dz),dist=Math.min(r,move)
         this.x+=dx*dist/r;this.z+=dz*dist/r
         this.stride+=dist;move-=dist
-        this.step=Math.floor(this.stride/9)%4
+        this.step=1+Math.floor(this.stride/6)%8
         if(r<=dist)q.path.shift()
       }
       if(!q.path.length){

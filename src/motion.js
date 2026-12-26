@@ -4,7 +4,7 @@ import { pullout } from './furniture.js'
 import { litter,scrubFx } from './mess.js'
 import { depthOf } from './support.js'
 import { restingMark,magnify,nameTarget } from './placement.js'
-import { girl, companion } from './people.js'
+import { woman, companion } from './people.js'
 import { openArt,cabinetItem } from './cupboards.js'
 import { carton } from './boxes.js'
 import { sprite } from './items.js'
@@ -43,8 +43,8 @@ export function createParts(l){
 }
 // Connect the short reach animation to the actual pickup or landing point.
 // The miniatures at the backs of cupboards have their own scale and anchor.
-function handoff(game,job){
-  if(!game.motion||game.photo||!job?.item||job.phase!=='reach'||/^(bra|thong)/.test(job.item.id))return null
+function handoff(game,job,effort){
+  if(!game.motion||game.photo||!job?.item||job.phase!=='reach')return null
   const l=game.level,w=game.walker,spot=job.picked?job.dest:job.from
   if(spot?.area==='storage')return null
   const f=spot&&surface(l,spot)
@@ -58,7 +58,7 @@ function handoff(game,job){
   }else if(!spot)full=Math.min(1,23/art.c.width,27/art.c.height)
   const [ax,ay]=game.stage.project(w.x,w.z)
   const [bx,by]=game.stage.project(x,z,h)
-  const rx=ax+(w.dir||1)*(w.back?14:13),ry=ay-(h>=28?24:8)
+  const rx=ax+(w.dir||1)*(12+5*effort),ry=ay-36+(h>=28?-10:27)*effort
   const k=Math.max(0,Math.min(1,job.picked?1-job.delay/job.duration:job.delay/job.duration))
   const t=k*k*(3-2*k),lift=Math.sin(Math.PI*t)
   const small=Math.min(1,18/art.c.width,20/art.c.height)
@@ -72,7 +72,9 @@ function handoff(game,job){
 export function paint(game,now){
   const {stage:s,level:l,parts,held,hover,aim,options,motion,walker:w}=game
   const state=w.visual()
-  const job=w.queue[0],transfer=handoff(game,job)
+  const job=w.queue[0]
+  const effort=job?.phase==='reach'?Math.round(4*Math.min(1,Math.sin(Math.PI*job.delay/job.duration)*1.3))/4:1
+  const transfer=handoff(game,job,effort)
   s.begin()
   const a=s.fx,p=s.over
   const bob=motion?Math.round(Math.sin(now/240)*2):0
@@ -114,6 +116,7 @@ export function paint(game,now){
     if(!game.photo&&game.mark===m&&game.showUntil>now)marker(p,u,v-12+bob)
   }
   if(!game.photo&&game.drag?.sweep)scrubFx(p,...game.pointer,now,game.drag.hit.m.kind)
+  const actorOrder=depthOf(l,w.x,w.z,0,4)
   const boxes=l.boxes.map((box,i)=>({box,i,left:remaining(l,state,i)})).filter(b=>b.left.length)
   const show=!held&&!game.home&&!game.photo&&(!Object.keys(state.placed).length||game.showUntil>now)
   for(const {box:b,i,left} of boxes){
@@ -147,7 +150,14 @@ export function paint(game,now){
       q.shaded=pen
     }
     const layer=f.tag==='drawer'?42:depthOf(l,x,z,f.h,4)
-    s.place(q.shaded,layer+v*.001+(o.order||0)*1e-8,x,z,f.h,{kind:'item',item},lift)
+    // A chair in front of the player can lower her drawing order. Objects
+    // resting on the desk behind her must still stay behind her shoulders.
+    let order=layer+v*.001+(o.order||0)*1e-8
+    const behind=w.x+w.z-x-z
+    if(behind>2&&order>=actorOrder&&f.layer<actorOrder&&f.tag!=='drawer'){
+      order=Math.max(f.layer,actorOrder-Math.min(.3,behind*.001))
+    }
+    s.place(q.shaded,order,x,z,f.h,{kind:'item',item},lift)
     if(item.start&&!item.decoration&&!state.tidied[item.key]&&item!==held?.item&&!game.photo&&!game.home){
       p.star(u+7,v-q.oy-2+bob,ink,5);p.star(u+7,v-q.oy-2+bob,honey[0],4)
     }
@@ -158,17 +168,18 @@ export function paint(game,now){
   const [ax,ay]=s.project(w.x,w.z)
   const blink=motion&&now%3650<135
   const carried=job?.item
-  const cargo=carried&&job.picked&&!transfer&&!/^(bra|thong)/.test(carried.id)?{id:carried.id,art:sprite(carried.id)}:null
+  const cargo=carried&&job.picked&&!transfer?{id:carried.id,art:sprite(carried.id)}:null
   const wave=motion&&!game.home&&!game.photo&&done&&!w.walking&&now-game.finishAt>330&&now-game.finishAt<1770
-  const actor=wave?girl(game.save.look||0,0,false,Math.floor(now/146)%4,'wave',blink):girl(game.save.look||0,w.dir,w.back,w.step,w.pose,blink,cargo)
+  const look=game.save.look||0,fit=game.save.outfit??look
+  const actor=wave?woman(look,0,false,Math.floor(now/146)%4,'wave',blink,null,fit):woman(look,w.dir,w.back,w.step,w.pose,blink,cargo,fit,effort)
   if(transfer)transfer.paint(p)
-  s.place(actor,depthOf(l,w.x,w.z,0,4),w.x,w.z,0,{actor:true})
+  s.place(actor,actorOrder,w.x,w.z,0,{actor:true})
   const who=document.getElementById('who')
-  const near=Math.abs(game.pointer[0]-ax)<12&&game.pointer[1]<ay&&game.pointer[1]>ay-50
+  const near=Math.abs(game.pointer[0]-ax)<12&&game.pointer[1]<ay&&game.pointer[1]>ay-actor.oy
   who.hidden=game.home||game.photo||!!held||w.busy||(!near&&now>game.greeting)
   if(!who.hidden){
     who.textContent=game.save.profile?.name||'Seashell'
-    who.style.left=((l.flip?W-ax:ax)/W*100)+'%';who.style.top=((ay-58)/H*100)+'%'
+    who.style.left=((l.flip?W-ax:ax)/W*100)+'%';who.style.top=((ay-actor.oy-5)/H*100)+'%'
   }
   if(!game.photo)for(const q of w.queue)if(q.dest&&q.dest.area!=='storage'&&!(q===job&&q.phase==='reach'&&q.picked)){
     const f=surface(l,q.dest)

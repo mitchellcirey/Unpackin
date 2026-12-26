@@ -12,6 +12,7 @@ try{
  await p.waitForFunction(()=>document.querySelector('#count').textContent==='0 / 16')
  await p.screenshot({path:'previews/00-title.png'})
  await p.locator('#play').click()
+ await p.locator('#panel').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)))
  await p.screenshot({path:'previews/06-character-picker.png'})
  await p.locator('#yourName').fill('Hazel')
  await p.locator('#savePlayer').click()

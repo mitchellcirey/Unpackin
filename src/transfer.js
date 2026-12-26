@@ -2,14 +2,14 @@ import {upgrade,makeLevel,rooms} from './campaign.js'
 import {awards} from './awards.js'
 import {validate} from './rules.js'
 import {cleanName} from './friends.js'
-import {pets,looks} from './people.js'
+import {pets,looks,outfits} from './people.js'
 const $=id=>document.getElementById(id)
 
 export function backup(s){
   const {rooms,index,endless,albumWidth,look,pet,profile,stats}=s
   return {
     game:'Little Landing',format:1,index,endless,albumWidth,rooms,
-    player:{name:profile.name,look:look||0,pet:pet||'Cat'},
+    player:{name:profile.name,look:look||0,outfit:s.outfit??look??0,pet:pet||'Cat'},
     stats:{rooms:stats.rooms,won:stats.won,pet:!!stats.pet,photo:!!stats.photo}
   }
 }
@@ -36,9 +36,10 @@ export function restore(text,current){
   check(plain(file.stats?.rooms)&&plain(file.stats.won))
   const data=upgrade(file)
   check(plain(data.rooms[data.index]))
-  const {name,look,pet}=data.player
+  const {name,look,pet,outfit=look}=data.player
+  check(Number.isInteger(outfit)&&outfits[outfit])
   check(cleanName(name)&&Number.isInteger(look)&&looks[look]&&pets.includes(pet))
-  const next={...current,rooms:{},index:data.index,endless:data.endless,albumWidth:rooms.length,intro:true,look,pet,
+  const next={...current,rooms:{},index:data.index,endless:data.endless,albumWidth:rooms.length,intro:true,look,outfit,pet,
     profile:{...current.profile,name:cleanName(name)},stats:{rooms:{},won:{},photo:data.stats.photo===true,pet:data.stats.pet===true}}
   for(const [k,value] of Object.entries(data.rooms)){
     const l=makeLevel(Number(k))

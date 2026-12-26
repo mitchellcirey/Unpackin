@@ -1,5 +1,5 @@
 // Cache the whole game on the first visit. Always try for a fresh copy first.
-const revision='349b7487e3b8',prefix='little-landing-'
+const revision='a038c9e96cff',prefix='little-landing-'
 const root=new URL('./',self.location.href).href
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(prefix+revision)
