@@ -37,7 +37,9 @@ export function base(l,o){
 }
 export function collisionSpaces(l,s,item,turned=false,pet=true){
   const [w,d]=footprint(item,turned)
-  const blocks=floorBlocks(l,s)
+  // The final item can land directly on the spot its carton frees up.
+  const last=item.box>=0&&!l.items.some(other=>other.box===item.box&&other.key!==item.key&&!s.placed[other.key])
+  const blocks=floorBlocks(l,s,last?item.box:-1)
   const occupied=[]
   for(const other of l.items){
     if(other.key===item.key)continue

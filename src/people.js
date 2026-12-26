@@ -22,7 +22,7 @@ export function girl(look=0,dir=1,back=false,step=0,pose='idle',blink=false,carg
   const [skin,shade,pink,low,hair,shine,shirt]=looks[look]||looks[0]
   const lifting=pose==='lift',placing=pose==='put',reach=pose==='offer'||pose==='reach',carry=pose==='carry'||placing||pose==='offer'
   const bend=placing||lifting||pose==='wipe'
-  const side=dir!==0, stride=[0,1,0,-1][step],lean=bend?4:reach?3:step?1:0
+  const side=dir!==0,stride=[0,1,0,-1][step],lean=pose==='wipe'?4+stride*2:bend?4:reach?3:step?1:0
   const y=bend?6:step%2?-1:0
   const parcel=(x,y)=>{
     p.round(x-10,y-13,21,15,oak[1],ink)
@@ -72,7 +72,7 @@ export function girl(look=0,dir=1,back=false,step=0,pose='idle',blink=false,carg
       p.dot(-3,-15,denim[1],6,2)
       if(!back&&carry)parcel(9,reach?-18:-9)
       if(pose==='wipe'){
-        p.round(6,-9,15,6,pine[0],ink);p.dot(10,-8,pine[4],6,1)
+        p.round(6+stride*3,-9,15,6,pine[0],ink);p.dot(10+stride*3,-8,pine[4],6,1)
       }
       if(pose!=='wave')arm(-1)
       if(!back&&carry)p.dot(16,reach?-24:-16,skin,3,3)

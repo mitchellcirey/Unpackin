@@ -32,8 +32,8 @@ export function restingMark(g,pen,spot,hot){
 export function nameTarget(g){
   if(g.aim)return names[g.level.byKey[g.aim.area].tag]||'surface'
   const [u,v]=g.pointer,unit=g.cabinetAt(u,v)
-  if(unit)return unit.label
-  if(g.drawerAt(u,v)>=0)return 'Dresser'
+  if(unit)return 'Open '+unit.label
+  if(g.state.drawer<0&&g.drawerAt(u,v)>=0)return 'Open dresser'
   return ''
 }
 export function prompt(g,text,apply){

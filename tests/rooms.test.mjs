@@ -97,3 +97,14 @@ test('album expansion keeps room saves, awards and the selected room together',(
   assert.equal(updated.rooms[updated.index].marker,7)
   assert.deepEqual(upgrade(structuredClone(updated)),updated)
 })
+
+test('only the last packed item may use the space beneath its own carton',()=>{
+  const l=makeLevel(0),s=fresh(l),first=l.boxes[0]
+  const items=l.items.filter(it=>it.box===0)
+  const option=()=>collisionSpaces(l,s,items.at(-1)).find(q=>q.area.key==='floor')
+  assert.equal(option().free(first.x,first.z),false)
+  for(const item of items.slice(0,-1))s.placed[item.key]={area:'storage',turned:false}
+  assert.equal(option().free(first.x,first.z),true)
+  const other=l.boxes[1]
+  assert.equal(option().free(other.x,other.z),false)
+})

@@ -67,7 +67,7 @@ function showHelp(g){
     ['cabinet','Put things away','Tap the cabinet button or a door. Choose a belonging, then tap + on a shelf. Tap a stored item to take it out.'],
     ['rotate','Make it yours','Tap a belonging to move it again. Turn changes its direction. Store sets it aside. Items lets you retrieve it later.'],
     ['hint','Follow the sparkles','In Rearrange rooms, move each marked item once. Tap or swipe across messes to clean. Hint can show a good spot or find a missed spill.'],
-    ['plus','Look closer','Pinch to zoom and slide two fingers to pan. Drag an item to see a close-up. On a computer, use the wheel, then drag open space.']
+    ['plus','Look closer','Pinch to zoom and slide two fingers to pan. Drag to see a close-up. When zoomed in, hold near an edge to scroll. On a computer, use the wheel, then drag open space.']
   ]
   g.panel('<h2>How to play</h2><div class="guide">'+rules.map(([icon,title,description])=>'<section data-icon="'+icon+'"><div><strong>'+title+'</strong><p>'+description+'</p></div></section>').join('')+
     '</div><details><summary>Keyboard controls</summary><p>1–3 pick a box. R turns. Z undoes. B stores or retrieves. C opens cupboards and D cycles drawers. H suggests a spot and Enter accepts. Esc cancels. Space finishes queued moves with empty hands. 0 resets zoom.</p></details><div class="actions"><button class="label" id="settingsBack">Back</button><button class="big" id="helpDone">Got it</button></div>')

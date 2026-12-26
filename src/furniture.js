@@ -155,19 +155,20 @@ export function dresser(p,t,x,z,w=78,d=30,N=3){
   grain(p,x,z,h+4,w,d)
   p.at(...p.pt(x+10,z+11,h+4),()=>plant(p,0,0,7,1,t.trim))
 }
-export function pullout(p,t,x,z,w,i,front=false){
+export function pullout(p,t,x,z,w,i,front=false,extension=29){
   const h=40-i*12,P=t.wall
   if(!front){
     p.front(x,z,h-9,w,10,ink)
-    p.block(x,z,h-8,w,29,2,walnut)
-    p.top(x+2,z+1,h-6,w-4,27,'#ffe7ae',dark)
-    p.block(x,z,h-8,2,29,9,P)
-    p.block(x+w-2,z,h-8,2,29,9,P)
-    p.edge([x+w/2,z,h-6],[x+w/2,z+27,h-6],P[1])
+    p.block(x,z,h-8,w,extension,2,walnut)
+    p.top(x+2,z+1,h-6,w-4,extension-2,'#ffe7ae',dark)
+    p.block(x,z,h-8,2,extension,9,P)
+    p.block(x+w-2,z,h-8,2,extension,9,P)
+    p.edge([x+w/2,z,h-6],[x+w/2,z+extension-2,h-6],P[1])
   }else{
-    p.block(x,z+28,h-10,w,3,11,birch)
-    p.front(x+3,z+31,h-8,w-6,6,P[1],P[2])
-    for(const k of [w*.25,w*.75])knob(p,x+k,z+31,h-5)
+    const edge=z+extension+2
+    p.block(x,edge-3,h-10,w,3,11,birch)
+    p.front(x+3,edge,h-8,w-6,6,P[1],P[2])
+    for(const k of [w*.25,w*.75])knob(p,x+k,edge,h-5)
   }
 }
 export function stool(p,t,x,z){

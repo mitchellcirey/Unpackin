@@ -32,6 +32,7 @@ function inviteURL(g){
 }
 function setMessage(text){const el=$('friendNote');if(el)el.textContent=text}
 const find=(g,id)=>g.save.friends.find(f=>f.id===id)
+const totals=c=>c.rooms+(c.rooms===1?' room':' rooms')+'  ·  '+c.awards+(c.awards===1?' award':' awards')
 function cardRow(c,subtitle){
   const row=document.createElement('div')
   row.className='pal'
@@ -39,7 +40,7 @@ function cardRow(c,subtitle){
   const label=document.createElement('div')
   const strong=document.createElement('strong')
   strong.textContent=c.name
-  label.append(strong,document.createElement('br'),subtitle||c.rooms+' rooms · '+c.awards+' awards')
+  label.append(strong,document.createElement('br'),subtitle||totals(c))
   row.append(label)
   return row
 }
@@ -73,7 +74,7 @@ function renderList(g){
   }
   for(const c of g.save.friends){
     const linked=live.linked.has(c.id)
-    const status=(linked?'Online  ·  ':'')+c.rooms+' rooms  ·  '+c.awards+' awards'
+    const status=(linked?'Online  ·  ':'')+totals(c)
     const row=cardRow(c,status)
     row.classList.toggle('online',linked)
     if(!linked&&live.peer?.open)button(row,'Sync',()=>live.connect(c))

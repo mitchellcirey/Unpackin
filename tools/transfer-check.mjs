@@ -12,12 +12,14 @@ try{
    return p
  }
  const first=await open(1140,780)
- await first.locator('#play').tap()
+ await first.locator('#levels').tap()
+ await first.locator('#more').tap()
+ await first.locator('.postcard').nth(3).tap()
  await first.locator('#yourName').fill('Hazel')
  await first.locator('#pets button').nth(2).tap()
  await first.locator('#savePlayer').tap()
+ assert.equal(await first.evaluate(()=>game.index),9)
  await first.evaluate(()=>{
-   game.load(9)
    game.motion=false
    game.hint();game.drop()
    game.clean(game.level.mess[0])

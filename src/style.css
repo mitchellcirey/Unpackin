@@ -404,5 +404,24 @@ body.still *{animation:none!important;transition:none!important}
 }
 @media(orientation:portrait) and (pointer:coarse){
   .north,#status{top:max(var(--gap),env(safe-area-inset-top))}
-  #logo{margin-top:env(safe-area-inset-top)}
+  #logo{margin-top:max(2vh,env(safe-area-inset-top))}
 }
+
+@keyframes awardPop{
+  0%{opacity:0;translate:0 -14px;scale:.95}
+  10%{opacity:1;translate:0 3px;scale:1.02}
+  16%,85%{translate:0 0;scale:1;opacity:1}
+  100%{opacity:0;translate:0 -10px}
+}
+@keyframes settleIn{
+  0%{opacity:.2;scale:.96}
+  80%{opacity:1;scale:1.006}
+  100%{scale:1}
+}
+@keyframes wink{0%,100%{opacity:.15}50%{opacity:.8}}
+#prize:not([hidden]){animation:awardPop 2350ms ease-out both}
+#finish:not([hidden]),#panel[open]{animation:settleIn .16s ease-out}
+#cabinet.store{background:#b2dba7}
+#profile:focus-visible{outline-offset:3px}
+#menuButtons #play{position:relative}
+#menuButtons #play::after{content:'';width:5px;height:5px;position:absolute;right:8%;top:32%;background:#fff7ca;box-shadow:0 -5px #fff7ca,0 5px #fff7ca,5px 0 #fff7ca,-5px 0 #fff7ca;animation:wink 2.25s ease infinite}

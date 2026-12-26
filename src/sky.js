@@ -54,10 +54,10 @@ function bake(w,h,home,palette){
   for(let i=0;i<8;i++)coast.fade(.045,()=>coast.oval(mx,h*(home&&w<=h?(small?.38:.42):.5)+size*.32,size*(.34-i*.019),size*(.085-i*.005),'#407882'))
   return {base,coast,clouds,lights,waves,horizon,canvas:new Pen(w,h),boat:tint(top,dark,.4),gull:tint(sea,dark,.5)}
 }
-export function sky(bg,level,home=false,seconds=0){
+export function sky(bg,level,home=false,seconds=0,width=innerWidth,height=innerHeight){
   const t=seconds
-  const w=Math.max(1,Math.min(1000,Math.round(innerWidth/Math.max(1,innerHeight/410))))
-  const h=Math.max(1,Math.round(w*innerHeight/Math.max(1,innerWidth)))
+  const w=Math.max(1,Math.min(1000,Math.round(width/Math.max(1,height/410))))
+  const h=Math.max(1,Math.round(w*height/Math.max(1,width)))
   if(bg.width!==w||bg.height!==h){bg.width=w;bg.height=h}
   const key=[w,h,...level.t.sky,home,innerHeight<=710].join('-')
   if(bg.skyKey!==key){

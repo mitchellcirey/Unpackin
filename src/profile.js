@@ -25,7 +25,7 @@ export function updateProfile(g){
   $('profile').append(edit)
   $('who').textContent=g.save.profile?.name||'Seashell'
 }
-export function showProfile(g,play=false){
+export function showProfile(g,play=false,index=g.index){
   const old=g.pet||'No pet'
   let look=g.save.look||0,pet=old
   g.panel('<h2>Your little mover</h2><form id="create"><label for="yourName">Your name is her name</label><input type="text" id="yourName" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Pick a nickname"><div class="choices" id="looks" role="group" aria-label="Character"></div><h3>Who’s coming with you?</h3><div class="choices" id="pets" role="group" aria-label="Pet"></div><div class="actions"><button class="big" id="savePlayer" type="submit">'+(play?'Let’s move in':'Save changes')+'</button></div></form>')
@@ -64,7 +64,7 @@ export function showProfile(g,play=false){
     g.persist()
     $('panel').close()
     g.hud()
-    if(play)g.menu(false)
+    if(play)g.play(index)
     g.greeting=performance.now()+3500
   }
   if(play&&!matchMedia('(pointer:coarse)').matches)name.select()

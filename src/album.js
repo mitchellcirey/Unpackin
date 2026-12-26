@@ -90,7 +90,7 @@ export function showAlbum(g,start=g.index){
     b.style.setProperty('--filled',Math.round(amount*100/total)+'%')
     b.title=l.title+' · '+modes[l.mode]+' · '+amount+' / '+total
     b.innerHTML='<span class="folioNo">'+(i<storyLength?i+1:'∞ '+(i-storyLength+1))+'</span><strong>'+l.title+'</strong><span class="cardProgress"><span>'+(l.mode==='mixed'?'Unpack + tidy':modes[l.mode])+'</span><span>'+(amount===total?'✓':amount+' / '+total)+'</span></span>'
-    b.onclick=()=>{$('panel').close();if(i!==g.index)g.load(i);else g.menu(false)}
+    b.onclick=()=>{if(g.save.intro)$('panel').close();g.play(i)}
     $('grid').append(b)
     const canvas=document.createElement('canvas')
     canvas.width=W;canvas.height=H

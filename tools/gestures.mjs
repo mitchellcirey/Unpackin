@@ -35,6 +35,19 @@ try{
   await p.touchscreen.tap(...await target('box'))
   await pinch(await target('box'))
   assert.ok(await p.evaluate(()=>game.held&&game.state.turns===0))
+  await p.evaluate(()=>game.scale(1))
+  await touches('touchStart',[189,320])
+  await touches('touchMove',[116,324])
+  await touches('touchMove',[9,326])
+  await p.waitForFunction(()=>game.pan[0]>50)
+  assert.ok(await p.locator('#magnifier').isVisible())
+  await touches('touchMove',[164,320])
+  await p.waitForTimeout(100)
+  const pan=await p.evaluate(()=>game.pan[0])
+  await p.waitForTimeout(140)
+  assert.equal(await p.evaluate(()=>game.pan[0]),pan)
+  await touches('touchCancel')
+  assert.ok(await p.evaluate(()=>game.held&&game.state.turns===0))
   await tap('#cancel')
   await p.evaluate(()=>{game.load(2);game.motion=false})
   const spill=await target('mess')
@@ -44,6 +57,23 @@ try{
   assert.equal(await p.evaluate(()=>game.state.turns),1)
   await tap('#hint');await tap('#applyHint')
   assert.equal(await p.evaluate(()=>game.state.turns),2)
+  // Jump across a second spill in a single input sample, then undo the sweep.
+  const [start,end]=await p.evaluate(()=>{
+    const r=game.stage.canvas.getBoundingClientRect()
+    const points=game.level.mess.filter(m=>!game.state.cleared[m.key]).map(m=>{
+      const [u,v]=game.stage.project(m.x,m.z,m.h)
+      return [r.left+u*r.width/500,r.top+(v-3)*r.height/406]
+    })
+    for(const a of points)for(const b of points){
+      const d=Math.hypot(b[0]-a[0],b[1]-a[1])
+      if(d>45&&d<120)return [a,b.map((q,i)=>q+25*(q-a[i])/d)]
+    }
+  })
+  await touches('touchStart',start)
+  await touches('touchMove',end)
+  await touches('touchEnd')
+  assert.ok(await p.evaluate(()=>game.state.turns>=4))
+  await p.evaluate(()=>{while(game.state.turns>2)game.undo()})
   await tap('#album')
   let box=await p.locator('#grid').boundingBox()
   const y=box.y+80
@@ -78,5 +108,5 @@ try{
   await p.clock.fastForward(5100)
   assert.equal(await p.evaluate(()=>game.index),3)
   assert.deepEqual(errors,[])
-  console.log('Pinch on unopened carton, held item and spill, cleanup, swiped album, countdown, Stay here and auto progression passed.')
+  console.log('Zoomed edge pan, pinch on unopened carton, held item and spill, cleanup, swiped album, countdown, Stay here and auto progression passed.')
 }finally{await b.close()}

@@ -3,7 +3,7 @@ import { W,H,X,Y } from './room.js'
 import { pullout } from './furniture.js'
 import { litter,scrubFx } from './mess.js'
 import { depthOf } from './support.js'
-import { restingMark,magnify } from './placement.js'
+import { restingMark,magnify,nameTarget } from './placement.js'
 import { girl, companion } from './people.js'
 import { openArt,cabinetItem } from './cupboards.js'
 import { carton } from './boxes.js'
@@ -26,20 +26,53 @@ function marker(p,u,v){
   p.line(u-4,v-9,u+4,v-9,white)
 }
 export function createParts(l){
-  const drawers=[]
-  if(l.chest)for(let i=0;i<3;i++){
-    const {x,z,w}=l.chest
-    drawers.push([false,true].map(front=>{
-      const p=new Pen(300,200,80,85)
-      p.at(-x+z,-(x+z)/2,()=>pullout(p,l.t,x,z,w,i,front))
-      return trim(p)
-    }))
+  const frames=new Map()
+  const drawer=(i,extent)=>{
+    const key=i*30+extent
+    if(!frames.has(key)){
+      const {x,z,w}=l.chest
+      frames.set(key,[false,true].map(front=>{
+        const p=new Pen(300,200,80,85)
+        p.at(-x+z,-(x+z)/2,()=>pullout(p,l.t,x,z,w,i,front,extent))
+        return trim(p)
+      }))
+    }
+    return frames.get(key)
   }
-  return {drawers,open:openArt(l),stains:l.mess.map(m=>litter(m.kind,m.seed))}
+  return {drawer,open:openArt(l),stains:l.mess.map(m=>litter(m.kind,m.seed))}
 }
+// Connect the short reach animation to the actual pickup or landing point.
+// The miniatures at the backs of cupboards have their own scale and anchor.
+function handoff(game,job){
+  if(!game.motion||game.photo||!job?.item||job.phase!=='reach'||/^(bra|thong)/.test(job.item.id))return null
+  const l=game.level,w=game.walker,spot=job.picked?job.dest:job.from
+  if(spot?.area==='storage')return null
+  const f=spot&&surface(l,spot)
+  if(f?.tag==='drawer'&&f.index!==game.state.drawer||f?.inside&&f.inside!==game.state.cupboard)return null
+  const art=sprite(job.item.id,!!spot?.turned)
+  let [x,z]=job.target,h=job.height,full=1
+  if(f?.inside){
+    const [small,,u,v,height]=cabinetItem(l,f,job.item,spot)
+    x=u;z=v;h=height
+    full=Math.min(1,small.c.width/art.c.width,small.c.height/art.c.height)
+  }else if(!spot)full=Math.min(1,23/art.c.width,27/art.c.height)
+  const [ax,ay]=game.stage.project(w.x,w.z)
+  const [bx,by]=game.stage.project(x,z,h)
+  const rx=ax+(w.dir||1)*(w.back?14:13),ry=ay-(h>=28?24:8)
+  const k=Math.max(0,Math.min(1,job.picked?1-job.delay/job.duration:job.delay/job.duration))
+  const t=k*k*(3-2*k),lift=Math.sin(Math.PI*t)
+  const small=Math.min(1,18/art.c.width,20/art.c.height)
+  const scale=small+(full-small)*t
+  const u=rx+(bx-rx)*t,v=ry+(by-ry)*t-lift*7
+  return {item:job.item,paint:p=>{
+    p.fade(spot?1:1-t*.75,()=>p.blit(art.c,u-art.ox*scale,v-art.oy*scale,scale))
+  }}
+}
+
 export function paint(game,now){
   const {stage:s,level:l,parts,held,hover,aim,options,motion,walker:w}=game
   const state=w.visual()
+  const job=w.queue[0],transfer=handoff(game,job)
   s.begin()
   const a=s.fx,p=s.over
   const bob=motion?Math.round(Math.sin(now/240)*2):0
@@ -53,11 +86,16 @@ export function paint(game,now){
     }
   }
   if(parts.open[state.cupboard])s.place(parts.open[state.cupboard],34,0,0,0)
+  let slide=0
   if(l.chest&&state.drawer>=0){
-    let {x,z}=l.chest,partsD=parts.drawers[state.drawer]
+    if(parts.drawerId!==state.drawer)parts.pulledAt=now
+    const step=motion&&!game.photo?Math.max(0,Math.min(5,Math.floor((now-parts.pulledAt)/40))):5
+    slide=[23,14,7,3,1,0][step]
+    let {x,z}=l.chest,partsD=parts.drawer(state.drawer,29-slide)
     s.place(partsD[0],41,x,z,0,{kind:'drawer'})
     s.place(partsD[1],44,x,z,0,{kind:'drawer'})
   }
+  parts.drawerId=state.drawer
   const done=!w.busy&&finished(l,state)
   for(let i=0;i<l.mess.length;i++){
     const m=l.mess[i]
@@ -70,7 +108,9 @@ export function paint(game,now){
       }
       continue
     }
-    s.place(parts.stains[i],52+i*.1,m.x,m.z,m.h,{kind:'mess',m})
+    const wiping=motion&&job?.mess===m&&job.phase==='reach'
+    s.place(parts.stains[i],52+i*.1,m.x,m.z,m.h,{kind:'mess',m},0,wiping?Math.min(1,job.delay/job.duration*1.8):1)
+    if(wiping&&!game.photo&&!game.drag?.sweep)scrubFx(p,u,v,now,m.kind)
     if(!game.photo&&game.mark===m&&game.showUntil>now)marker(p,u,v-12+bob)
   }
   if(!game.photo&&game.drag?.sweep)scrubFx(p,...game.pointer,now,game.drag.hit.m.kind)
@@ -80,12 +120,14 @@ export function paint(game,now){
     const open=b.open||game.opened.has(i)||left.length<b.items.length
     const [u,v]=s.project(b.x,b.z)
     const w=b.size[0],d=b.size[1]
-    s.place(carton(b,open),depthOf(l,b.x,b.z,0,Math.min(w,d)*.5),b.x,b.z,0,{kind:'box',i,left:left.length})
+    const age=now-(game.opened.get(i)??-1000)
+    const frame=motion&&!game.photo?Math.min(6,1+Math.floor(Math.max(0,age)/43)):6
+    s.place(carton(b,open,frame),depthOf(l,b.x,b.z,0,Math.min(w,d)*.5),b.x,b.z,0,{kind:'box',i,left:left.length})
     if(show&&boxes[0].i===i&&!game.mark)marker(p,Math.round(u),Math.round(v-b.size[2]-(w+d)/4-(open?15:2)+bob))
   }
   for(const item of l.items){
     const o=state.placed[item.key]
-    if(!o||held?.item===item&&held.job.picked)continue
+    if(!o||item===transfer?.item||held?.item===item&&held.job.picked)continue
     if(o.area==='storage')continue
     const f=surface(l,o)
     if(f.inside){
@@ -93,7 +135,8 @@ export function paint(game,now){
       continue
     }
     if(f.tag==='drawer'&&f.index!==state.drawer)continue
-    const {x,z}=o, q=sprite(item.id,o.turned)
+    const x=o.x,z=o.z-(f.tag==='drawer'?slide:0),q=sprite(item.id,o.turned)
+    if(f.tag==='drawer'&&z<l.chest.z+1)continue
     const [u,v]=s.project(x,z,f.h)
     const dt=now-game.dropAt
     const lift=motion&&game.dropKey===item.key&&dt<210?Math.sin(Math.PI*dt/210)*3:0
@@ -114,9 +157,11 @@ export function paint(game,now){
   }
   const [ax,ay]=s.project(w.x,w.z)
   const blink=motion&&now%3650<135
-  const carried=w.queue[0]?.item
-  const cargo=carried&&w.queue[0].picked&&!/^(bra|thong)/.test(carried.id)?{id:carried.id,art:sprite(carried.id)}:null
-  const actor=girl(game.save.look||0,w.dir,w.back,w.step,w.pose,blink,cargo)
+  const carried=job?.item
+  const cargo=carried&&job.picked&&!transfer&&!/^(bra|thong)/.test(carried.id)?{id:carried.id,art:sprite(carried.id)}:null
+  const wave=motion&&!game.home&&!game.photo&&done&&!w.walking&&now-game.finishAt>330&&now-game.finishAt<1770
+  const actor=wave?girl(game.save.look||0,0,false,Math.floor(now/146)%4,'wave',blink):girl(game.save.look||0,w.dir,w.back,w.step,w.pose,blink,cargo)
+  if(transfer)transfer.paint(p)
   s.place(actor,depthOf(l,w.x,w.z,0,4),w.x,w.z,0,{actor:true})
   const who=document.getElementById('who')
   const near=Math.abs(game.pointer[0]-ax)<12&&game.pointer[1]<ay&&game.pointer[1]>ay-50
@@ -125,7 +170,7 @@ export function paint(game,now){
     who.textContent=game.save.profile?.name||'Seashell'
     who.style.left=((l.flip?W-ax:ax)/W*100)+'%';who.style.top=((ay-58)/H*100)+'%'
   }
-  if(!game.photo)for(const q of w.queue)if(q.dest&&q.dest.area!=='storage'){
+  if(!game.photo)for(const q of w.queue)if(q.dest&&q.dest.area!=='storage'&&!(q===job&&q.phase==='reach'&&q.picked)){
     const f=surface(l,q.dest)
     if(f.inside||f.tag==='drawer'&&f.index!==state.drawer)continue
     const [u,v]=s.project(q.dest.x,q.dest.z,f.h)
@@ -148,9 +193,15 @@ export function paint(game,now){
       p.fade(.85,()=>p.blit(q.c,u-q.ox,v-q.oy))
     }else if(held.moved){
       const [u,v]=game.pointer
-      p.oval(u,v,6,6,blush[2],ink)
-      p.line(u-3,v-3,u+2,v+2,white,2)
-      p.line(u-3,v+2,u+2,v-3,white,2)
+      if(nameTarget(game)){
+        p.oval(u,v,7,7,'#408871',ink)
+        p.line(u-4,v-1,u+3,v-1,white,2)
+        p.line(u-1,v-4,u-1,v+3,white,2)
+      }else{
+        p.oval(u,v,6,6,blush[2],ink)
+        p.line(u-3,v-3,u+2,v+2,white,2)
+        p.line(u-3,v+2,u+2,v-3,white,2)
+      }
     }
   }else if(!game.photo&&hover&&(hover.kind==='box'||hover.kind==='item'||hover.kind==='cat'||hover.kind==='mess')){
     const e=s.moving.find(e=>e.kind===hover.kind&&e.item===hover.item&&e.i===hover.i&&e.m===hover.m)

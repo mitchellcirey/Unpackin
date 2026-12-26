@@ -63,6 +63,7 @@ class Game{
       if(!document.hidden&&this.motion&&!$('panel').open){
         elapsed+=dt
         if(this.home)this.walker.stroll(dt)
+        else if(this.zoom>1&&this.held&&this.drag?.moved&&!this.drag.panning)this.panAtEdge(t,dt)
         if(!this.skyTick||t-this.skyTick>(this.home?90:200)){
           this.skyTick=t
           sky($('sky'),this.level,this.home,elapsed*(this.home?1:.3))
@@ -123,6 +124,7 @@ class Game{
     prize.replaceChildren(awardIcon(key.id),'Award  ·  '+key.name)
     this.showing=true
     prize.hidden=false
+    for(const animation of prize.getAnimations())animation.currentTime=0
     setTimeout(()=>{this.showing=false;prize.hidden=true;this.earnedAward()},2350)
   }
   event(name){
@@ -140,7 +142,7 @@ class Game{
     const data=this.save.rooms[i]
     this.state=validate(this.level,data)?settle(this.level,structuredClone(data),!!this.pet):fresh(this.level,!!this.pet)
     this.walker=new Walker(this)
-    this.opened=new Set()
+    this.opened=new Map()
     this.history=[]
     this.held=this.hover=this.aim=this.drag=null
     this.showUntil=this.petTill=this.msgUntil=0
@@ -240,8 +242,10 @@ class Game{
     $('board').focus({preventScroll:true})
     this.held={item,job:this.walker.pick(item),priorUnit:this.state.cupboard,turned:this.state.placed[item.key]?.turned||false,prior:this.state.drawer}
     this.mark=null;this.hover=null;this.showUntil=0;this.msgUntil=0
-    this.opened.add(item.box)
-    this.sound.play(!this.state.placed[item.key]&&!remaining(this.level,this.state,item.box).some(it=>it.k<item.k)&&item.k===0?'open':'unpack',.97+Math.random()*.12)
+    const box=this.level.boxes[item.box]
+    const opening=box&&!box.open&&!this.opened.has(item.box)&&remaining(this.level,this.state,item.box).length===box.items.length
+    if(opening)this.opened.set(item.box,now())
+    this.sound.play(opening?'open':'unpack',.97+Math.random()*.12)
     this.recalculate()
     this.aim=null
     this.hud()
@@ -353,7 +357,7 @@ class Game{
     if(!this.held)return null
     const hit=this.stage.hit(u,v,0)
     if(this.cabinetAt(u,v,0,hit))return null
-    if(hit?.kind==='box'&&remaining(this.level,this.state,hit.i).length)return null
+    if(hit?.kind==='box'&&remaining(this.level,this.state,hit.i).some(it=>it!==this.held.item))return null
     return hitPoint(this.stage,this.options,u,v)
   }
   hint(){
@@ -415,6 +419,28 @@ class Game{
     })
     this.zoom=next;this.transform()
   }
+  // A short dwell at the edge lets one finger cross a zoomed room.
+  // Keep recasting under that finger as the room slides underneath it.
+  panAtEdge(t,dt){
+    const d=this.drag
+    if(d.type!=='touch'||d.clientX===undefined)return
+    const w=innerWidth,h=innerHeight,margin=Math.min(50,Math.min(w,h)*.1)
+    const rate=(n,max)=>clamp((margin-n)/margin,0,1)-clamp((n-max+margin)/margin,0,1)
+    const rx=rate(d.clientX,w),ry=rate(d.clientY,h)
+    if(!rx&&!ry){d.edgeAt=0;return}
+    if(!d.edgeAt){d.edgeAt=t;return}
+    const speed=clamp((t-d.edgeAt-135)/225,0,1)*dt*310
+    if(speed<=0)return
+    const r=this.stage.canvas.getBoundingClientRect()
+    const step=(rate,a,b,size)=>clamp(rate*speed,Math.min(0,size-18-b),Math.max(0,18-a))
+    const dx=step(rx,r.left,r.right,w),dy=step(ry,r.top,r.bottom,h)
+    if(!dx&&!dy)return
+    this.pan[0]+=dx;this.pan[1]+=dy
+    this.transform()
+    this.pointer=this.local(d)
+    this.aim=this.target(...this.pointer)
+    this.dirty=true
+  }
   local(e){
     const r=this.stage.canvas.getBoundingClientRect()
     return [(this.level.flip?r.right-e.clientX:e.clientX-r.x)*W/r.width,(e.clientY-r.y)*H/r.height]
@@ -446,9 +472,14 @@ class Game{
     $('board').style.cursor='pointer'
   }
 
+  play(index=this.index){
+    if(!this.save.intro)showProfile(this,true,index)
+    else if(index===this.index)this.menu(false)
+    else this.load(index)
+  }
   controls(){
     $('profile').onclick=()=>showProfile(this)
-    $('play').onclick=()=>{this.sound.play('click',.9,.5);if(!this.save.intro)showProfile(this,true);else this.menu(false)}
+    $('play').onclick=()=>{this.sound.play('click',.9,.5);this.play()}
     $('home').onclick=()=>this.menu(true)
     $('levels').onclick=()=>this.album()
     $('badges').onclick=()=>showAwards(this)
@@ -495,7 +526,7 @@ class Game{
       }
       if(e.button!==0&&e.button!==1||!e.isPrimary)return
       const [x,y]=this.pointer=this.local(e)
-      const hit=this.stage.hit(x,y,e.pointerType==='touch'?4:1)
+      const hit=e.pointerType==='touch'?(this.stage.hit(x,y,0)||this.stage.hit(x,y,5)):this.stage.hit(x,y,1)
       let drawer=this.drawerAt(x,y)
       const drag=this.drag={type:e.pointerType,x:e.clientX,y:e.clientY,pan:this.pan.slice(),id:e.pointerId,holding:!!this.held,hit,drawer}
       board.setPointerCapture(e.pointerId)
@@ -524,15 +555,21 @@ class Game{
       if(d&&e.pointerId!==d.id)return
       if(d){
         const x=e.clientX-d.x,y=e.clientY-d.y
+        d.clientX=e.clientX;d.clientY=e.clientY
         if(x*x+y*y>42)d.moved=true
         if(d.pending){
           if(!d.moved)return
           applyPress(d)
         }
         if(d.sweep){
-          this.pointer=this.local(e)
-          const hit=this.stage.hit(...this.pointer,5)
-          if(hit?.kind==='mess')this.clean(hit.m)
+          const [u,v]=this.local(e),[a,b]=this.pointer
+          // Fast swipes can cross a whole spill between two touch samples.
+          const steps=Math.min(110,Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/5)))
+          for(let i=1;i<=steps;i++){
+            const hit=this.stage.hit(a+(u-a)*i/steps,b+(v-b)*i/steps,5)
+            if(hit?.kind==='mess')this.clean(hit.m)
+          }
+          this.pointer=[u,v]
           this.dirty=true
           return
         }
@@ -568,7 +605,9 @@ class Game{
         }
         if(this.drop())return
         this.held.moved=true
-        this.say('Try clear floor, a shelf or the cabinet button')
+        const support=this.stage.surfaces(u,v).find(a=>a.tag!=='drawer'||a.index===this.state.drawer)
+        if(support&&names[support.tag])this.say('No space here on the '+names[support.tag]+'. Try Turn.')
+        else this.say(this.level.units.length?'Try open floor, a shelf or Cabinet':'Try another spot or tap Store')
       }else if(d.hit?.kind==='cat'){
         this.event('pet');this.petTill=now()+1400;this.sound.play('soft',1.3,.72)
       }else if(d.hit?.kind==='drawer')this.open(this.state.drawer)
@@ -597,15 +636,18 @@ class Game{
     $('radio').onclick=()=>{this.panel('',true);if(this.sound.track<0)this.sound.channel(0)}
     $('settings').onclick=()=>this.settings()
     $('close').onclick=()=>$('panel').close()
-    // Mobile browsers can suppress a synthetic click just after a page
-    // swipe. A released finger on Close should always dismiss the sheet.
-    $('close').addEventListener('touchend',e=>{
+    // A browser may suppress the synthetic click after a quick swipe.
+    // Use touchend once on fixed controls, leaving scrollable lists native.
+    const tapButton=e=>{
       if(e.touches.length||!e.cancelable)return
-      const pt=e.changedTouches[0]
-      if(!$('close').contains(document.elementFromPoint(pt.clientX,pt.clientY)))return
+      const button=e.target.closest('button'),pt=e.changedTouches[0]
+      if(!button?.isConnected||button.disabled||!button.contains(document.elementFromPoint(pt.clientX,pt.clientY)))return
       e.preventDefault()
-      $('panel').close()
-    },{passive:false})
+      button.click()
+    }
+    for(const row of document.querySelectorAll('#close,.corner,#hintbar,#finish,.home #menuButtons')){
+      row.addEventListener('touchend',tapButton,{passive:false})
+    }
     $('panel').addEventListener('click',e=>{
       if(e.target!==$('panel'))return
       const r=$('panel').getBoundingClientRect()
@@ -671,7 +713,10 @@ class Game{
     const out=document.createElement('canvas'),ctx=out.getContext('2d')
     out.width=W*3;out.height=H*3
     ctx.imageSmoothingEnabled=false
-    ctx.drawImage($('sky'),0,0,out.width,out.height)
+    // Compose against a postcard-sized sky even on a narrow phone.
+    const backdrop=document.createElement('canvas')
+    sky(backdrop,this.level,false,0,W,H)
+    ctx.drawImage(backdrop,0,0,out.width,out.height)
     if(this.level.flip){ctx.translate(out.width,0);ctx.scale(-1,1)}
     ctx.drawImage(this.stage.canvas,0,0,out.width,out.height)
     const a=document.createElement('a')
@@ -680,6 +725,7 @@ class Game{
     this.held=held;this.photo=false;this.dirty=true
     this.sound.play('click',.82)
     this.event('photo')
+    if(!this.held&&!finished(this.level,this.state))this.say('Room photo ready',1600)
   }
   panel(html,radio=false){
     $('panel').classList.remove('wide')

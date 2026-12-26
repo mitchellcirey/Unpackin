@@ -234,10 +234,11 @@ export class Walker{
         this.face(q.target[0]-this.x,q.target[1]-this.z)
         this.step=0
         this.pose=q.mess?'wipe':q.height>=28?(q.picked?'offer':'reach'):q.picked?'put':'lift'
-        q.phase='reach';q.delay=this.g.save.fast?.11:q.mess?.35:.24
+        q.phase='reach';q.delay=q.duration=this.g.save.fast?.14:q.mess?.40:.27
       }
     }else if(q.phase==='reach'){
       q.delay-=dt
+      if(q.mess)this.step=Math.floor((1-q.delay/q.duration)*6)%4
       if(q.delay>0)return
       if(q.picked||q.mess){
         this.queue.shift()

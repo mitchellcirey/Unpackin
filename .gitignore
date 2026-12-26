@@ -8,3 +8,9 @@ publication/
 .env.*
 *.local
 *.tmp
+assets/credits.json
+previews/*.mp4
+previews/*.png
+!previews/room-tour.png
+!previews/10-touch-placement.png
+!previews/11-first-room-complete.png
