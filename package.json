@@ -11,16 +11,19 @@
     "check": "node tools/check.mjs",
     "check:touch": "node tools/touch.mjs && node tools/layout.mjs && node tools/gestures.mjs && node tools/transfer-check.mjs && node tools/compat.mjs",
     "check:cast": "node tools/cast.mjs && node tools/wardrobe.mjs",
-    "previews": "node tools/previews.mjs && node tools/wardrobe-preview.mjs"
+    "check:invite": "node tools/invite.mjs",
+    "previews": "node tools/previews.mjs && node tools/wardrobe-preview.mjs && node tools/share.mjs"
   },
   "dependencies": {
     "@fontsource/jersey-10": "^6.0.0",
     "@fontsource/pixelify-sans": "^6.0.0",
     "peerjs": "^1.5.5",
+    "qrcode-generator": "1.4.4",
     "three": "0.185.1"
   },
   "devDependencies": {
     "esbuild": "0.27.7",
+    "jsqr": "1.4.0",
     "playwright": "1.66.0",
     "pngjs": "7.0.0"
   }

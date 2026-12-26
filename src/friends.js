@@ -1,4 +1,5 @@
 import { Peer } from 'peerjs'
+import { qrMatrix } from './qr.js'
 import { awardIcon } from './awards.js'
 const $=id=>document.getElementById(id)
 const base='https://mitchellcirey.github.io/Unpackin/'
@@ -185,7 +186,10 @@ export function initFriends(g){
   const check=()=>{
     if(!location.hash.startsWith('#friend='))return
     g.incoming=decodeCard(location.hash)
-    if(location.protocol.startsWith('http'))history.replaceState(null,'',location.pathname+location.search)
+    // Consume the fragment on file:// too, so scanning the same person's
+    // invite after dismissing it can trigger a second hashchange.
+    try{history.replaceState(history.state,'',location.href.split('#')[0])}
+    catch{location.hash=''}
     showFriends(g)
     if(!g.incoming)setMessage('That invitation is incomplete. Try copying the whole link.')
   }
@@ -193,9 +197,56 @@ export function initFriends(g){
   window.addEventListener('hashchange',check)
   window.addEventListener('pagehide',()=>g.live.stop())
 }
+// Keep the invite on this device. The QR code and Copy invite carry
+// exactly the same URL and both ask the recipient to accept.
+function showCode(g){
+  const code=qrMatrix(inviteURL(g))
+  g.panel(`
+    <h2>Friend invite</h2>
+    <div id="codeCard">
+      <canvas id="inviteCode" role="img" aria-label="Scan to open this friend invite"></canvas>
+      <div>
+        <div id="codeOwner"></div>
+        <p>Scan with a phone camera, then tap Accept in Little Landing.</p>
+        <p class="fine">Only show this to friends. Your invite includes your nickname, portrait and progress totals.</p>
+        <button id="backToFriends" class="label">Back to friends</button>
+      </div>
+    </div>`)
+  const canvas=$('inviteCode'),n=code.length,scale=8
+  canvas.width=canvas.height=n*scale
+  const c=canvas.getContext('2d')
+  c.fillStyle='#fff'
+  c.fillRect(0,0,canvas.width,canvas.height)
+  c.fillStyle='#332037'
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    if(code[y][x])c.fillRect(x*scale,y*scale,scale,scale)
+  }
+  const {avatar,name}=g.save.profile
+  $('codeOwner').append(awardIcon(avatars[avatar]),name)
+  $('backToFriends').onclick=()=>showFriends(g)
+}
 export function showFriends(g){
   const me=g.save.profile
-  g.panel('<h2>Friends</h2><div id="invite"></div><div class="identity"><button id="avatar" aria-label="Choose next portrait"></button><input id="nick" type="text" maxlength="20" autocomplete="off" aria-label="Nickname"><button id="copyInvite" class="label">Copy invite</button></div><p>Send your link to a friend. Ask for theirs to add each other, even while offline.</p><div class="identity"><input id="friendLink" type="text" autocomplete="off" placeholder="Paste their invite" aria-label="Friend invite link"><button id="readInvite" class="label">Add friend</button></div><p id="friendNote" role="status"></p><div id="people"></div><div class="network"><span id="networkState"></span><button class="label" id="toggleLive"></button></div><p class="fine">Go online together to sync nicknames, portraits, room totals and awards. PeerJS connects browsers directly and may reveal your IP address to a peer. Share invites with people you trust. Your room layouts stay on this device.</p>')
+  g.panel(`
+    <h2>Friends</h2>
+    <div id="invite"></div>
+    <div class="identity">
+      <button id="avatar" aria-label="Choose next portrait"></button>
+      <input id="nick" type="text" maxlength="20" autocomplete="off" aria-label="Nickname">
+    </div>
+    <div class="identity" id="inviteButtons">
+      <button id="copyInvite" class="label">Copy invite</button>
+      <button id="showCode" class="label">Show QR code</button>
+    </div>
+    <p>Send your link or show your code. Use your friend’s invite to add them back.</p>
+    <div class="identity">
+      <input id="friendLink" type="text" autocomplete="off" placeholder="Paste their invite" aria-label="Friend invite link">
+      <button id="readInvite" class="label">Add friend</button>
+    </div>
+    <p id="friendNote" role="status"></p>
+    <div id="people"></div>
+    <div class="network"><span id="networkState"></span><button class="label" id="toggleLive"></button></div>
+    <p class="fine">Go online together to sync nicknames, portraits, room totals and awards. PeerJS connects browsers directly and may reveal your IP address to a peer. Share invites with people you trust. Your room layouts stay on this device.</p>`)
   const nickname=$('nick')
   nickname.value=me.name
   const refresh=()=>{
@@ -207,6 +258,7 @@ export function showFriends(g){
   nickname.onchange=refresh
   $('avatar').onclick=()=>{me.avatar=(me.avatar+1)%avatars.length;refresh()}
   refresh()
+  $('showCode').onclick=()=>{refresh();showCode(g)}
   $('copyInvite').onclick=async()=>{
     refresh()
     const invite=inviteURL(g)

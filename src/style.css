@@ -157,6 +157,32 @@ button.postcard canvas{border-radius:4px;aspect-ratio:500/406;width:100%;max-wid
 }
 
 .identity,.pal,.network{display:flex;align-items:center;gap:9px;justify-content:space-between;margin:13px 0}
+#inviteButtons button{flex:1;min-height:44px}
+#showCode{background:#bce2c2}
+#showCode:hover{background:#d5efc9}
+#inviteCode{width:min(100%,320px,52dvh);height:auto;border:3px solid var(--ink);border-radius:10px;margin:8px auto 12px}
+#codeOwner{display:flex;justify-content:center;align-items:center;font-size:27px;line-height:1;gap:8px;overflow-wrap:anywhere}
+#codeOwner canvas{height:40px;flex-shrink:0}
+#codeCard p{margin:6px 0}
+#backToFriends{margin:14px auto 6px;min-height:44px}
+@media(orientation:portrait) and (max-height:760px){
+  #panel:has(#codeCard){padding:14px 12px;max-height:96dvh}
+  #panel:has(#codeCard) h2{margin:2px 0 6px;font-size:27px}
+  #codeCard{font-size:19px;line-height:1}
+  #codeCard .fine{font-size:16px}
+  #inviteCode{margin:0 auto 6px;width:min(100%,41dvh)}
+  #codeOwner{font-size:23px}
+  #codeOwner canvas{height:30px}
+  #backToFriends{margin-top:9px;font-size:19px}
+}
+@media(orientation:landscape) and (max-height:760px){
+  #panel:has(#codeCard){width:min(740px,96vw);max-height:96dvh;padding:14px 16px}
+  #panel:has(#codeCard) h2{font-size:27px;margin:0 0 6px}
+  #codeCard{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;font-size:19px}
+  #codeCard .fine{font-size:16px}
+  #inviteCode{margin:0;width:min(42vw,71dvh,320px)}
+  #backToFriends{margin-top:8px;font-size:20px}
+}
 .identity input,#yourName{font:22px Jersey;color:var(--ink);user-select:text;border:2px solid #704758;border-radius:7px;background:#fff8e5;min-width:0;flex:1;padding:9px}
 #avatar{width:51px;min-width:51px;height:51px}
 #avatar canvas{width:44px;max-width:none}
@@ -233,7 +259,7 @@ button.postcard canvas{border-radius:4px;aspect-ratio:500/406;width:100%;max-wid
   #panel:has(#cupRows){padding:18px 12px}
   #panel:has(#cupRows) h2{font-size:29px;margin-top:6px}
   #panel:has(#cupRows) .actions button,.cupTabs .label{padding:6px 9px 8px;font-size:20px}
-  .shelfName{min-width:45px;width:45px;font-size:18px}
+  .shelfName{min-width:55px;width:55px;font-size:18px}
   .cupShelf{gap:4px;min-height:73px;padding:6px 4px 4px}
   .cupShelf button{height:53px;flex-basis:42px;min-width:42px}
   #cupAction{font-size:22px}

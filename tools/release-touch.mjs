@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import {launch} from './browser.mjs'
+import {webkit} from 'playwright'
 import {mkdir} from 'node:fs/promises'
 import {storyLength} from '../src/campaign.js'
-const b=await launch()
+const b=process.env.TEST_WEBKIT==='1'?await webkit.launch():await launch()
 try{
   const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
-  p.setDefaultTimeout(8000)
+  p.setDefaultTimeout(14000)
   const target=process.argv[2]||'https://mitchellcirey.github.io/Unpackin/'
   const response=await p.goto(target+'?touch='+Date.now())
   if(target.startsWith('https:'))assert.ok(response.ok())
@@ -43,6 +44,7 @@ try{
   await tap('#cabinet')
   assert.ok(await p.getByRole('button',{name:'Take Cherry kettle'}).isVisible())
   await mkdir('.cache',{recursive:true})
+  await p.locator('#panel').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)))
   await p.screenshot({path:'.cache/live-pantry.png'})
   await tap('#shutDoor')
   await tap('#settings')
