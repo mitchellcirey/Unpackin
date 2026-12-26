@@ -41,7 +41,7 @@ export function measure(g,event){
   const level=g.level,key=g.index
   const room=a.rooms[key]??={placed:[],clean:[],complete:false}
   const {placed,cleared}=g.state
-  room.placed=[...new Set([...room.placed,...Object.keys(placed).filter(k=>level.items.some(i=>i.key===k&&!i.start))])]
+  room.placed=[...new Set([...room.placed,...Object.keys(placed).filter(k=>level.items.some(i=>i.key===k&&!i.decoration&&(!i.start||g.state.tidied[k])))])]
   room.clean=[...new Set([...room.clean,...Object.keys(cleared)])]
   if(finished(level,g.state)){room.complete=true;room.mode=level.mode}
   const list=Object.entries(a.rooms),totals={placed:0,clean:0,finished:0,tidied:0,album:0,endless:0,friends:(s.friends||[]).length,photo:a.photo,pet:a.pet}
@@ -72,7 +72,7 @@ export function awardIcon(id){
 }
 export function showAwards(g){
   const {totals,won}=measure(g)
-  g.panel('<h2>My awards</h2><p>'+Object.keys(won).length+' of '+awards.length+' earned &nbsp; · &nbsp; '+totals.finished+' rooms &nbsp; · &nbsp; '+totals.placed+' items</p><div id="awards"></div>')
+  g.panel('<h2>My awards</h2><p>'+Object.keys(won).length+' of '+awards.length+' earned &nbsp; · &nbsp; '+totals.finished+(totals.finished===1?' room':' rooms')+' &nbsp; · &nbsp; '+totals.placed+(totals.placed===1?' item':' items')+'</p><div id="awards"></div>')
   document.getElementById('panel').classList.add('wide')
   const list=document.getElementById('awards')
   for(const [key,name,description,id] of awards){

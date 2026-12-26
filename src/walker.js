@@ -94,8 +94,9 @@ export class Walker{
     return {...state,placed,cleared,tidied}
   }
   get busy(){return !!this.queue.length}
-  get walking(){return this.busy&&(this.queue[0].phase!=='wait'||!!this.queue[0].dest)}
+  get walking(){return !!this.aside||this.busy&&(this.queue[0].phase!=='wait'||!!this.queue[0].dest)}
   pick(item){
+    this.aside=null
     const from=this.g.state.placed[item.key]
     const job={item,from,tidy:!!this.g.state.tidied[item.key],phase:'begin'}
     this.queue.push(job)
@@ -106,7 +107,7 @@ export class Walker{
     if(!this.busy)this.rest()
   }
   rest(){
-    this.pose='idle';this.step=0;this.back=false;this.dir=0
+    this.pose='idle';this.step=0;this.back=false;this.dir=0;this.aside=null
   }
   clear(){this.queue.length=0;this.rest()}
   send(job,dest){
@@ -114,6 +115,7 @@ export class Walker{
     if(!this.g.motion)this.flush()
   }
   wipe(mess){
+    this.aside=null
     this.queue.push({mess,phase:'begin'})
     if(!this.g.motion)this.flush()
   }
@@ -138,6 +140,7 @@ export class Walker{
     q.target=q.mess?[q.mess.x,q.mess.z]:source(l,q.item,q.picked?q.dest:q.from)
     const state=this.visual(),blocks=this.obstacles(state,q.item)
     const spot=q.picked?q.dest:q.from
+    q.height=q.mess?q.mess.h:spot?base(l,spot)?.h||0:l.boxes[q.item.box].size[2]
     const ground=base(l,spot)?.h===0
     const stand=q.mess?10:ground?Math.max(...footprint(q.item,spot.turned))*.55+6:10
     q.path=route([this.x,this.z],q.target,blocks,stand)
@@ -181,8 +184,37 @@ export class Walker{
       }else if(this.visit%2===0)this.pose='wave'
     }
   }
+  // Leave the object visible. Pick a short, unobstructed step to the side,
+  // preferring a spot that clears the freshly placed item's sight line.
+  stepAside(q){
+    if(this.busy||!q.dest||q.dest.area==='storage'||!this.g.motion)return
+    const {x,z}=q.dest
+    const dx=this.x-this.z-x+z,dy=(this.x+this.z-x-z)/2+q.height
+    if(Math.abs(dx)>28||dy>56||dy< -24)return
+    const blocks=this.obstacles(this.g.state),side=dx<0?-1:1
+    let best=Infinity
+    for(const k of [side,-side])for(const [a,b] of [[13,-13],[23,0],[0,-23],[11,-10],[21,-8],[8,-21],[-4,-24],[24,4]]){
+      const u=this.x+a*k,v=this.z+b*k
+      const gap=Math.abs(u-v-x+z)
+      if(gap<Math.max(21,Math.abs(dx)+4)||u<8||v<8||u>A-8||v>B-8)continue
+      let clear=true
+      for(let i=1;i<=8;i++)if(blocks.some(o=>inside(this.x+a*k*i/8,this.z+b*k*i/8,o,5))){clear=false;break}
+      if(!clear)continue
+      const cost=Math.hypot(a,b)+Math.max(0,31-gap)*2
+      if(cost<best){this.aside=[u,v];best=cost}
+    }
+  }
   tick(dt){
-    if(!this.busy)return
+    if(!this.busy){
+      if(!this.aside)return
+      const [x,z]=this.aside,dx=x-this.x,dz=z-this.z
+      const total=Math.hypot(dx,dz),m=Math.min(total,dt*85)
+      this.face(dx,dz)
+      this.stride+=m;this.step=Math.floor(this.stride/7)%4
+      if(m>=total){this.x=x;this.z=z;this.rest()}
+      else{this.x+=m*dx/total;this.z+=m*dz/total}
+      return
+    }
     if(!this.g.motion){this.flush();return}
     const q=this.queue[0]
     if(q.phase==='begin'||q.phase==='wait'&&q.dest)this.headTo(q)
@@ -201,8 +233,8 @@ export class Walker{
       if(!q.path.length){
         this.face(q.target[0]-this.x,q.target[1]-this.z)
         this.step=0
-        this.pose=q.mess?'wipe':q.picked?'put':'lift'
-        q.phase='reach';q.delay=this.g.save.fast?.09:q.mess?.31:.21
+        this.pose=q.mess?'wipe':q.height>=28?(q.picked?'offer':'reach'):q.picked?'put':'lift'
+        q.phase='reach';q.delay=this.g.save.fast?.11:q.mess?.35:.24
       }
     }else if(q.phase==='reach'){
       q.delay-=dt
@@ -211,6 +243,7 @@ export class Walker{
         this.queue.shift()
         this.rest()
         this.g.arrive(q)
+        this.stepAside(q)
       }else{
         q.picked=true;q.phase='wait'
         this.pose='carry';this.dir=this.dir||1;this.back=false

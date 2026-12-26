@@ -10,7 +10,7 @@ const letters={
  d:['...11','...11','.1111','11.11','11.11','11.11','.1111'],
  g:['.....','.....','.1111','11.11','11.11','11.11','.1111','...11','.111.']
 }
-export function drawTitle(t=0){
+function lettersArt(){
   const p=new Pen(149,78)
   const points=[]
   for(const [word,x0,y0] of [['Little',21,6],['Landing',14,34]]){
@@ -32,6 +32,13 @@ export function drawTitle(t=0){
     if(j===0||j===2)p.dot(x,y,y<30?white:'#ffedaa',3,1)
     if(last)p.dot(x,y+2,y<30?'#ffcf92':'#f8955b',3,1)
   }
+  return p.c
+}
+let words,animated
+export function drawTitle(t=0){
+  words??=lettersArt()
+  const p=animated??=new Pen(149,78)
+  p.clear();p.blit(words,0,0)
   const pop=Math.max(0,Math.sin(t*2.5))**5
   p.at(119,21+2*pop,()=>{
     p.poly([-9,-5,0,-1,8,-7,8,4,0,10,-9,6],honey[1],ink)
@@ -52,8 +59,8 @@ export function drawTitle(t=0){
     p.star(x,y,ink,s+1);p.star(x,y,white,s)
   }
   p.heart(66,67-pop*2,blush[2])
-  const x=(t*55)%260-15
-  if(x>0&&x<138)p.fade(.7,()=>{
+  const x=(t*53)%330-36
+  if(x>0&&x<138)p.fade(.48,()=>{
     p.g.globalCompositeOperation='source-atop'
     p.line(x,1,x-13,60,white,2)
     p.line(x+4,1,x-9,60,white)

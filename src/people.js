@@ -15,14 +15,14 @@ const actors=new Map()
 // All poses are painted against the same ground pivot. Limb motion and cargo
 // are independent of the walking direction and the head's two-pixel bounce.
 export function girl(look=0,dir=1,back=false,step=0,pose='idle',blink=false,cargo=null){
-  if(back||pose!=='carry'&&pose!=='put')cargo=null
+  if(back||!['carry','put','offer'].includes(pose))cargo=null
   const key=[look,dir,back,step,pose,blink,cargo?.id].join('-')
   if(actors.has(key))return actors.get(key)
   const p=new Pen(68,76,34,67)
   const [skin,shade,pink,low,hair,shine,shirt]=looks[look]||looks[0]
-  const lifting=pose==='lift',placing=pose==='put',carry=pose==='carry'||placing
+  const lifting=pose==='lift',placing=pose==='put',reach=pose==='offer'||pose==='reach',carry=pose==='carry'||placing||pose==='offer'
   const bend=placing||lifting||pose==='wipe'
-  const side=dir!==0, stride=[0,1,0,-1][step],lean=bend?4:step?1:0
+  const side=dir!==0, stride=[0,1,0,-1][step],lean=bend?4:reach?3:step?1:0
   const y=bend?6:step%2?-1:0
   const parcel=(x,y)=>{
     p.round(x-10,y-13,21,15,oak[1],ink)
@@ -36,7 +36,7 @@ export function girl(look=0,dir=1,back=false,step=0,pose='idle',blink=false,carg
   }
   p.fade(.25,()=>p.oval(0,0,13,5,ink))
   const paint=()=>{
-    if(back&&carry)parcel(9+lean,-16+y)
+    if(back&&carry)parcel(9+lean,-16+y-(reach?8:0))
     for(const i of [1,-1]){
       const dx=i*(side?3:4)+i*stride*4
       const dy=(side&&i>0?-1:0)-(i*stride<0?3:0)
@@ -50,8 +50,8 @@ export function girl(look=0,dir=1,back=false,step=0,pose='idle',blink=false,carg
     }
     const arm=(i)=>{
       const wave=pose==='wave'&&i<0
-      const handX=wave?-16-stride*2:carry?(back?12+i*2:i===1?18:1):bend?10+5*i:i*(9-stride*4)
-      const handY=wave?-26+stride:carry?-14:bend?-8:-12+(i*stride<0?-3:0)
+      const handX=reach?(i===1?17:5):wave?-16-stride*2:carry?(back?12+i*2:i===1?18:1):bend?10+5*i:i*(9-stride*4)
+      const handY=reach?-24:wave?-26+stride:carry?-14:bend?-8:-12+(i*stride<0?-3:0)
       p.line(i*6-3,-24,handX-3,handY-3,ink,7)
       p.line(i*6-2,-23,handX-2,handY-3,shirt[1],5)
       p.line(i*6-2,-23,handX-2,handY-6,shirt[0],3)
@@ -70,12 +70,12 @@ export function girl(look=0,dir=1,back=false,step=0,pose='idle',blink=false,carg
       p.dot(-7,-14,denim[2],14,4)
       p.rect(-4,-16,8,5,denim[0],denim[2])
       p.dot(-3,-15,denim[1],6,2)
-      if(!back&&carry)parcel(9,-9)
+      if(!back&&carry)parcel(9,reach?-18:-9)
       if(pose==='wipe'){
         p.round(6,-9,15,6,pine[0],ink);p.dot(10,-8,pine[4],6,1)
       }
       if(pose!=='wave')arm(-1)
-      if(!back&&carry)p.dot(16,-16,skin,3,3)
+      if(!back&&carry)p.dot(16,reach?-24:-16,skin,3,3)
     })
     p.at(lean+(bend?3:0),y+(bend?3:0),()=>{
       for(const i of [-1,1]){
@@ -123,9 +123,10 @@ export function girl(look=0,dir=1,back=false,step=0,pose='idle',blink=false,carg
     })
     if(cargo){
       const c=cargo.art.c,k=Math.min(1,18/c.width,20/c.height)
-      p.blit(c,lean+12-c.width*k/2,y-20-c.height*k,k)
-      p.line(lean+2,y-20,lean+17,y-20,honey[0],2)
-      p.line(lean+2,y-19,lean+17,y-19,dark)
+      const rim=y-(reach?29:20)
+      p.blit(c,lean+12-c.width*k/2,rim-c.height*k,k)
+      p.line(lean+2,rim,lean+17,rim,honey[0],2)
+      p.line(lean+2,rim+1,lean+17,rim+1,dark)
     }
     if(pose==='wave')p.at(lean,y,()=>arm(-1))
   }

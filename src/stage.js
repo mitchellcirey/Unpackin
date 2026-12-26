@@ -114,6 +114,7 @@ export class Stage{
     for(const e of this.moving)this.scene.remove(e.node)
     this.moving.length=0
     this.instances.clear()
+    this.hitOrder=null
     this.fx.clear();this.over.clear()
   }
   place(p,order,x,z,h=0,meta={},lift=0,opacity=1){
@@ -133,12 +134,21 @@ export class Stage{
     return e
   }
   hit(u,v,pad=1){
-    for(const e of this.moving.slice().sort((a,b)=>b.order-a.order)){
-      if(!e.kind)continue
+    // Interactive art is immutable. Cache its silhouette instead of asking the
+    // browser for another synchronous canvas read at every pointer move.
+    this.hitOrder??=this.moving.filter(e=>e.kind).sort((a,b)=>b.order-a.order)
+    for(const e of this.hitOrder){
       const {c,g}=e.p,x=Math.floor(u-e.u),y=Math.floor(v-e.v)
       if(x< -pad||y< -pad||x>=c.width+pad||y>=c.height+pad)continue
-      const b=g.getImageData(x-pad,y-pad,pad*2+1,pad*2+1).data
-      for(let i=3;i<b.length;i+=4)if(b[i]>60)return e
+      if(!e.p.mask){
+        const rgba=g.getImageData(0,0,c.width,c.height).data
+        const mask=e.p.mask=new Uint8Array(c.width*c.height)
+        for(let i=0;i<mask.length;i++)mask[i]=rgba[4*i+3]>60
+      }
+      for(let row=Math.max(0,y-pad);row<=Math.min(c.height-1,y+pad);row++){
+        const offset=row*c.width
+        for(let col=Math.max(0,x-pad);col<=Math.min(c.width-1,x+pad);col++)if(e.p.mask[offset+col])return e
+      }
     }
     return null
   }
@@ -146,13 +156,15 @@ export class Stage{
     ctx.clearRect(0,0,W,H)
     ctx.imageSmoothingEnabled=false
     for(const e of [...this.static,...this.moving].sort((a,b)=>a.order-b.order)){
+      if(!e.node.visible)continue
       ctx.globalAlpha=e.opacity??1;ctx.drawImage(e.p.c,e.u,e.v)
     }
     ctx.globalAlpha=1
   }
-  draw(){
+  draw(useFx=true){
+    this.cache.get(this.fx).visible=useFx
     if(this.gl){
-      this.cache.get(this.fx).material.map.needsUpdate=true
+      if(useFx)this.cache.get(this.fx).material.map.needsUpdate=true
       this.cache.get(this.over).material.map.needsUpdate=true
       this.gl.render(this.scene,this.camera)
     }else this.composite(this.ctx)

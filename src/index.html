@@ -36,12 +36,12 @@
   <button data-icon="settings" id="settings" aria-label="Settings and help" title="Settings and help"></button>
 </nav>
 <div class="row corner west south">
-  <button data-icon="undo" id="undo" aria-label="Undo" title="Undo (Z)"></button>
-  <button data-icon="box" id="storage" aria-label="Belongings and storage" title="Belongings and storage (B)"></button>
-  <button data-icon="cabinet" id="cabinet" aria-label="Cupboards and drawers" title="Cupboards and drawers (C)"></button>
-  <button data-icon="hint" id="hint" aria-label="Show a hint" title="Hint (H)"></button>
-  <button data-icon="close" id="cancel" hidden aria-label="Put back" title="Put back (Esc)"></button>
-  <button data-icon="rotate" id="rotate" hidden aria-label="Turn item" title="Turn item (R)"></button>
+  <button data-icon="undo" id="undo" data-label="Undo" aria-label="Undo" title="Undo (Z)"></button>
+  <button data-icon="box" id="storage" data-label="Items" aria-label="Belongings and storage" title="Belongings and storage (B)"></button>
+  <button data-icon="cabinet" id="cabinet" data-label="Cabinet" aria-label="Cupboards and drawers" title="Cupboards and drawers (C)"></button>
+  <button data-icon="hint" id="hint" data-label="Hint" aria-label="Show a hint" title="Hint (H)"></button>
+  <button data-icon="close" id="cancel" data-label="Cancel" hidden aria-label="Put back" title="Put back (Esc)"></button>
+  <button data-icon="rotate" id="rotate" data-label="Turn" hidden aria-label="Turn item" title="Turn item (R)"></button>
 </div>
 <div class="row corner east south">
   <button data-icon="camera" id="camera" aria-label="Save a photo" title="Save a photo"></button>
@@ -49,7 +49,8 @@
   <button data-icon="plus" id="plus" aria-label="Zoom in" title="Zoom in (+)"></button>
 </div>
 <div id="hintbar" class="plate" role="status" aria-live="polite"></div>
-<div id="finish" hidden><button class="big" id="continue" data-icon="next">Room complete</button></div>
+<div id="finish" hidden><button class="label" id="stay" hidden>Stay here</button><button class="big" id="continue" data-icon="next"><span id="nextLabel">Room complete</span></button></div>
+<div id="magnifier" class="plate" hidden aria-hidden="true"><canvas id="detail" width="158" height="114"></canvas><span id="targetName"></span></div>
 <div id="tip" class="plate" hidden></div>
 <dialog id="panel" class="plate">
   <button id="close" data-icon="close" aria-label="Close"></button>

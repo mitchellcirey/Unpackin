@@ -3,6 +3,7 @@ import { W,H,X,Y } from './room.js'
 import { pullout } from './furniture.js'
 import { litter,scrubFx } from './mess.js'
 import { depthOf } from './support.js'
+import { restingMark,magnify } from './placement.js'
 import { girl, companion } from './people.js'
 import { openArt,cabinetItem } from './cupboards.js'
 import { carton } from './boxes.js'
@@ -35,19 +36,6 @@ export function createParts(l){
     }))
   }
   return {drawers,open:openArt(l),stains:l.mess.map(m=>litter(m.kind,m.seed))}
-}
-function border(p,a,hot=false){
-  const {x,z,h,w,d}=a
-  p.at(X,Y,()=>{
-    p.fade(hot?.44:.17,()=>p.top(x,z,h,w,d,hot?'#96ffe5':'#fffad4'))
-    const coords=[[x,z,h],[x+w,z,h],[x+w,z+d,h],[x,z+d,h]]
-    for(let i=0;i<4;i++){
-      const curr=coords[i],next=coords[(i+1)%4]
-      p.fade(.6,()=>p.edge(curr,next,hot?'#136961':'#ac644a',2))
-      p.edge(curr,next,hot?'#d6ffcd':white,1,hot?1:3)
-      p.dot(...p.pt(...curr),hot?'#86ffdf':white,2)
-    }
-  })
 }
 export function paint(game,now){
   const {stage:s,level:l,parts,held,hover,aim,options,motion,walker:w}=game
@@ -145,7 +133,7 @@ export function paint(game,now){
     a.star(u,v-1,white,3)
   }
   if(held){
-    if(aim&&l.byKey[aim.area]&&game.showUntil>now)border(a,l.byKey[aim.area],true)
+    if(aim&&l.byKey[aim.area])restingMark(game,a,aim,game.showUntil>now)
     if(game.showUntil>now&&game.suggested){
       const o=game.suggested,f=surface(l,o)
       const [u,v]=s.project(o.x,o.z,f.h)
@@ -155,8 +143,7 @@ export function paint(game,now){
     if(aim){
       const f=surface(l,aim)
       const [u,v]=s.project(aim.x,aim.z,f.h)
-      p.oval(u,v,10,4,'#4c837a','#ffffee')
-      p.oval(u,v,7,2,'#a8efb0')
+      p.fade(.32,()=>p.oval(u,v,9,3,'#266d60'))
       outline(p,q,u-q.ox,v-q.oy)
       p.fade(.85,()=>p.blit(q.c,u-q.ox,v-q.oy))
     }else if(held.moved){
@@ -184,5 +171,6 @@ export function paint(game,now){
       }
     }
   }
-  s.draw()
+  s.draw(!!held||w.busy)
+  magnify(game,now)
 }

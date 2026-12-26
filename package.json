@@ -9,6 +9,7 @@
     "build": "node tools/build.mjs && node tools/publish.mjs",
     "test": "node --test tests/*.test.mjs",
     "check": "node tools/check.mjs",
+    "check:touch": "node tools/touch.mjs && node tools/layout.mjs && node tools/gestures.mjs && node tools/transfer-check.mjs",
     "previews": "node tools/previews.mjs"
   },
   "dependencies": {
