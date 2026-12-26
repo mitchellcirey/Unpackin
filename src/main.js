@@ -123,6 +123,10 @@ class Game{
     this.earnedAward()
   }
   load(i,boot=false){
+    if(!boot&&this.walker?.busy){
+      this.cancel()
+      this.walker.flush()
+    }
     this.index=i
     this.level=makeLevel(i)
     const data=this.save.rooms[i]
@@ -189,7 +193,13 @@ class Game{
     $('hintbar').hidden=done
     if(this.held){
       const {item}=this.held
-      $('hintbar').innerHTML='<b>'+itemFor(item.id).name+'</b> &nbsp; Pick a surface'
+      const chip=document.createElement('canvas'),art=sprite(item.id,this.held.turned)
+      chip.width=42;chip.height=38
+      const c=chip.getContext('2d'),k=Math.min(1,40/art.c.width,36/art.c.height)
+      c.imageSmoothingEnabled=false
+      c.drawImage(art.c,Math.round((42-k*art.c.width)/2),Math.round((38-k*art.c.height)/2),Math.round(k*art.c.width),Math.round(k*art.c.height))
+      $('hintbar').innerHTML='<b>'+itemFor(item.id).name+'</b><span>Pick a surface</span>'
+      $('hintbar').prepend(chip)
     }else if(this.walker.busy){
       const q=this.walker.queue[0]
       $('hintbar').textContent=this.save.profile.name+(q.mess?' is cleaning':' is moving the '+itemFor(q.item.id).name.toLowerCase())+(this.walker.queue.length>1?'  ·  '+this.walker.queue.length+' moves':'')
@@ -218,7 +228,7 @@ class Game{
   turn(){
     if(!this.held)return
     this.held.turned=!this.held.turned
-    this.recalculate()
+    this.recalculate();this.hud()
     this.showUntil=0
     this.sound.play('unpack',1.3,.65)
   }
@@ -358,6 +368,11 @@ class Game{
   }
   transform(){
     const el=$('world')
+    this.pan=this.pan.map((a,i)=>{
+      const extent=(i?el.offsetHeight:el.offsetWidth)*this.zoom
+      const limit=Math.max(0,(extent-(i?innerHeight:innerWidth))*.5+Math.min(extent*.26,140))
+      return this.zoom===1?0:clamp(a,-limit,limit)
+    })
     el.style.transform='translate(-50%, -50%) translate('+this.pan[0]+'px,'+this.pan[1]+'px) scale('+this.zoom+')'
     $('minus').disabled=this.zoom<=1
     $('plus').disabled=this.zoom>=2.5
@@ -382,7 +397,7 @@ class Game{
     this.pointer=this.local(e)
     const [x,y]=this.pointer
     this.dirty=true
-    if(this.held){this.aim=this.target(x,y);return}
+    if(this.held){this.held.moved=true;this.aim=this.target(x,y);return}
     if(e.pointerType==='touch')return
     this.hover=this.stage.hit(x,y)
     const q=this.hover,d=this.drawerAt(x,y),unit=unitAt(this.level,x,y)
@@ -495,7 +510,8 @@ class Game{
           this.open(di);this.aim=this.target(u,v);return
         }
         if(this.drop())return
-        this.say('Pick clear floor or a surface, or use storage')
+        this.held.moved=true
+        this.say('Try clear floor, a shelf or the cabinet button')
       }else if(d.hit?.kind==='cat'){
         this.event('pet');this.petTill=now()+1400;this.sound.play('soft',1.3,.72)
       }else if(d.hit?.kind==='drawer')this.open(this.state.drawer)
@@ -507,7 +523,7 @@ class Game{
       this.dirty=true
     })
     board.addEventListener('pointerleave',()=>{
-      if(!this.drag){this.hover=null;this.hideTip()}
+      if(!this.drag){this.hover=null;this.hideTip();if(this.held)this.held.moved=false}
     })
     board.addEventListener('pointercancel',e=>{this.drag=null;touches.delete(e.pointerId);if(!touches.size)pinch=null})
     board.addEventListener('wheel',e=>{e.preventDefault();this.scale(e.deltaY<0?.25:-.25,e.clientX,e.clientY)},{passive:false})

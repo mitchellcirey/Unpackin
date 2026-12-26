@@ -263,3 +263,7 @@ button.postcard canvas{border-radius:4px;aspect-ratio:500/406;width:100%;max-wid
 
 #world.reflected canvas{transform:scaleX(-1)}
 button,#board{-webkit-tap-highlight-color:transparent}
+
+#hintbar:has(canvas){display:flex;align-items:center;gap:10px;padding:2px 15px 6px 6px}
+#hintbar canvas{width:45px;flex-shrink:0}
+@media(max-width:440px){#hintbar:has(canvas){font-size:19px;gap:6px}#hintbar canvas{width:39px}}

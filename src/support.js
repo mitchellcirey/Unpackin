@@ -13,6 +13,20 @@ export function floorBlocks(l,s,skipBox=-1){
   if(l.chest&&s.drawer>=0)blocks.push([l.chest.x,l.chest.z,l.chest.w,31])
   return blocks
 }
+// A line from a point towards the camera adds the same distance to x, z
+// and height. Sort a sprite under any furniture crossing its line of sight.
+export function depthOf(level,x,z,height=0,reach=0){
+  const offset=(x+z)/600
+  let layer=60+(x+z)*.025
+  for(const [u,v,w,d,h,order] of level.solids){
+    if(!order||h<=height)continue
+    const inFront=Math.max(0,u-x,v-z)
+    if(inFront===0)continue
+    if(inFront<Math.min(u+w-x+reach,v+d-z+reach,h-height+reach))
+      layer=Math.min(layer,order-1+offset)
+  }
+  return layer
+}
 export function footprint(item,turned){
   const it=itemFor(item.id)
   return turned?[it.d,it.w]:[it.w,it.d]

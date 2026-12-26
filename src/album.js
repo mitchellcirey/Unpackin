@@ -5,7 +5,7 @@ import { progress,remaining,validate,fresh,surface } from './rules.js'
 import { carton } from './boxes.js'
 import { sprite } from './items.js'
 import { companion } from './people.js'
-import { settle } from './support.js'
+import { settle,depthOf } from './support.js'
 import { litter } from './mess.js'
 import { chapters,storyLength } from './campaign.js'
 
@@ -20,17 +20,18 @@ export function miniature(l,image,state,pet='Cat'){
     const [u,v]=p.pt(x,z,h)
     p.blit(art.c,u-art.ox,v-art.oy)
   }
-  for(const c of draws.sort((a,b)=>a.order-b.order))c.draw(p)
-  for(const m of l.mess)if(!state.cleared[m.key])place(litter(m.kind,m.seed),m.x,m.z,m.h)
+  for(const m of l.mess)if(!state.cleared[m.key])draws.push({order:52,draw:()=>place(litter(m.kind,m.seed),m.x,m.z,m.h)})
   l.boxes.forEach((b,i)=>{
     const left=remaining(l,state,i).length
-    if(left)place(carton(b,b.open||left<b.items.length),b.x,b.z)
+    if(left)draws.push({order:depthOf(l,b.x,b.z,0,Math.min(b.size[0],b.size[1])*.5),draw:()=>place(carton(b,b.open||left<b.items.length),b.x,b.z)})
   })
   for(const it of l.items){
     const o=state.placed[it.key]
     if(!o||o.area==='storage'||surface(l,o).inside||surface(l,o).tag==='drawer')continue
-    place(sprite(it.id,o.turned),o.x,o.z,surface(l,o).h)
+    const h=surface(l,o).h
+    draws.push({order:depthOf(l,o.x,o.z,h,4),draw:()=>place(sprite(it.id,o.turned),o.x,o.z,h)})
   }
+  for(const c of draws.sort((a,b)=>a.order-b.order))c.draw(p)
   return p.c
 }
 export function card(l,image,state,pet='Cat'){

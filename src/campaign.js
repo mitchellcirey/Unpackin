@@ -6,6 +6,10 @@ import { bath } from './bath.js'
 import { studio,greenhouse } from './creative.js'
 import { music,library } from './hobby.js'
 import { sewing,laundry } from './clothes.js'
+import { cafe } from './bakery.js'
+import { arcade } from './arcade.js'
+import { terrace,cabin } from './coast.js'
+import { toys } from './toys.js'
 import { interiors } from './cupboards.js'
 import { pages } from './stories.js'
 import { floor,floorBlocks,inside,bounds } from './support.js'
@@ -14,7 +18,7 @@ import { themes } from './room.js'
 
 // Each room supplies its own boxes, surfaces, and floor plan. The visit selects
 // the time of day, belongings, cleanup tasks, and starting arrangement.
-export const rooms=[bedroom,kitchen,lounge,bath,studio,greenhouse,music,library,sewing,laundry]
+export const rooms=[bedroom,kitchen,lounge,bath,studio,greenhouse,music,library,sewing,laundry,cafe,arcade,terrace,cabin,toys]
 const tasks=[
   'paw soil scrap dust yarn leaf dust paw',
   'flour bits water wrapper scrap coffee bits flour'
@@ -58,6 +62,12 @@ function scatter(l,points,count,avoid,rand){
     }else if(solids.some(b=>inside(x,z,b,7)))continue
     if(obstacles.some(b=>inside(x,z,b,6)))continue
     const u=x-z,v=(x+z)/2-h
+    // Cartons can hide the floor behind them at this camera angle. Keep
+    // cleanup marks tappable even before the first box has been unpacked.
+    if(l.boxes.some(b=>{
+      const [w,d,tall]=b.size,dx=Math.abs(u-b.x+b.z),dy=v-(b.x+b.z)/2
+      return dx<(w+d)/2+7&&dy<(w+d)/4+3&&dy> -tall-(w+d)/4-(b.open?14:3)
+    }))continue
     if(clutter.some(q=>Math.abs(q.u-u)<29&&Math.abs(q.v-v)<17))continue
     clutter.push({x,z,h,u,v})
   }

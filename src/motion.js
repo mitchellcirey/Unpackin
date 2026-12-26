@@ -2,6 +2,7 @@ import { Pen, trim, ink, cream, pine, white, honey,random,blush } from './pixel.
 import { W,H,X,Y } from './room.js'
 import { pullout } from './furniture.js'
 import { litter,scrubFx } from './mess.js'
+import { depthOf } from './support.js'
 import { girl, companion } from './people.js'
 import { openArt,cabinetItem } from './cupboards.js'
 import { carton } from './boxes.js'
@@ -91,10 +92,7 @@ export function paint(game,now){
     const open=b.open||game.opened.has(i)||left.length<b.items.length
     const [u,v]=s.project(b.x,b.z)
     const w=b.size[0],d=b.size[1]
-    {
-      a.fade(.2,()=>a.oval(u+2,v+4,(w+d)*.50,(w+d)*.24,'#773f50'))
-    }
-    s.place(carton(b,open),60+(b.x+b.z)*.025,b.x,b.z,0,{kind:'box',i,left:left.length})
+    s.place(carton(b,open),depthOf(l,b.x,b.z,0,Math.min(w,d)*.5),b.x,b.z,0,{kind:'box',i,left:left.length})
     if(show&&boxes[0].i===i&&!game.mark)marker(p,Math.round(u),Math.round(v-b.size[2]-(w+d)/4-(open?15:2)+bob))
   }
   for(const item of l.items){
@@ -117,7 +115,7 @@ export function paint(game,now){
       pen.blit(q.c,-q.ox,-q.oy)
       q.shaded=pen
     }
-    const layer=f.tag==='drawer'?42:60+(x+z)*.025
+    const layer=f.tag==='drawer'?42:depthOf(l,x,z,f.h,4)
     s.place(q.shaded,layer+v*.001+(o.order||0)*1e-8,x,z,f.h,{kind:'item',item},lift)
     if(item.start&&!item.decoration&&!state.tidied[item.key]&&item!==held?.item&&!game.photo&&!game.home){
       p.star(u+7,v-q.oy-2+bob,ink,5);p.star(u+7,v-q.oy-2+bob,honey[0],4)
@@ -128,15 +126,10 @@ export function paint(game,now){
   }
   const [ax,ay]=s.project(w.x,w.z)
   const blink=motion&&now%3650<135
-  const actor=girl(game.save.look||0,w.dir,w.back,w.step,w.pose,blink)
-  // A line to the camera increases x, z and height by the same amount.
-  // Let the nearest solid hide her feet when she walks behind furniture.
-  let depth=60+(w.x+w.z)*.025
-  for(const [x,z,width,d,h,order] of l.solids){
-    if(order&&Math.max(0,x-w.x,z-w.z)<Math.min(x+width-w.x,z+d-w.z,h))
-      depth=Math.min(depth,order-.1)
-  }
-  s.place(actor,depth,w.x,w.z,0,{actor:true})
+  const carried=w.queue[0]?.item
+  const cargo=carried&&w.queue[0].picked&&!/^(bra|thong)/.test(carried.id)?{id:carried.id,art:sprite(carried.id)}:null
+  const actor=girl(game.save.look||0,w.dir,w.back,w.step,w.pose,blink,cargo)
+  s.place(actor,depthOf(l,w.x,w.z,0,4),w.x,w.z,0,{actor:true})
   const who=document.getElementById('who')
   const near=Math.abs(game.pointer[0]-ax)<12&&game.pointer[1]<ay&&game.pointer[1]>ay-50
   who.hidden=game.home||game.photo||!!held||w.busy||(!near&&now>game.greeting)
@@ -166,7 +159,7 @@ export function paint(game,now){
       p.oval(u,v,7,2,'#a8efb0')
       outline(p,q,u-q.ox,v-q.oy)
       p.fade(.85,()=>p.blit(q.c,u-q.ox,v-q.oy))
-    }else{
+    }else if(held.moved){
       const [u,v]=game.pointer
       p.oval(u,v,6,6,blush[2],ink)
       p.line(u-3,v-3,u+2,v+2,white,2)

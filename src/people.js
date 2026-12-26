@@ -14,8 +14,9 @@ const denim=['#92d0dd','#5f9bbd','#436393','#3f416b','#d3f7f3']
 const actors=new Map()
 // All poses are painted against the same ground pivot. Limb motion and cargo
 // are independent of the walking direction and the head's two-pixel bounce.
-export function girl(look=0,dir=1,back=false,step=0,pose='idle',blink=false){
-  const key=[look,dir,back,step,pose,blink].join('-')
+export function girl(look=0,dir=1,back=false,step=0,pose='idle',blink=false,cargo=null){
+  if(back||pose!=='carry'&&pose!=='put')cargo=null
+  const key=[look,dir,back,step,pose,blink,cargo?.id].join('-')
   if(actors.has(key))return actors.get(key)
   const p=new Pen(68,76,34,67)
   const [skin,shade,pink,low,hair,shine,shirt]=looks[look]||looks[0]
@@ -29,6 +30,7 @@ export function girl(look=0,dir=1,back=false,step=0,pose='idle',blink=false){
     p.rect(x-10,y-14,21,4,birch[0],ink)
     p.rect(x-2,y-13,5,4,milk[1])
     p.heart(x-1,y-5,blush[2])
+    if(cargo)p.oval(x,y-13,9,2,walnut[2],ink)
     p.dot(x+7,y-9,oak[2],1,9)
     p.line(x-9,y,x+7,y,oak[2])
   }
@@ -119,10 +121,17 @@ export function girl(look=0,dir=1,back=false,step=0,pose='idle',blink=false){
       p.dot(5,-48,shine,3,1);p.dot(8,-46,shine,2)
       p.flower(-11,-41,white,honey[1],2)
     })
+    if(cargo){
+      const c=cargo.art.c,k=Math.min(1,18/c.width,20/c.height)
+      p.blit(c,lean+12-c.width*k/2,y-20-c.height*k,k)
+      p.line(lean+2,y-20,lean+17,y-20,honey[0],2)
+      p.line(lean+2,y-19,lean+17,y-19,dark)
+    }
     if(pose==='wave')p.at(lean,y,()=>arm(-1))
   }
   if(dir<0)p.mirror(paint);else paint()
   const art=trim(p)
+  if(actors.size>=225)actors.delete(actors.keys().next().value)
   actors.set(key,art)
   return art
 }

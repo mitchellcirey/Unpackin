@@ -4,6 +4,10 @@
 
 An original, unhurried Three.js game about making a home on the coast. Open a box or clean up a spill. Put things on open floor, on furniture, or in a drawer. You decide what feels right.
 
+[Preview all 15 locations](previews/room-tour.png)
+
+The album has 60 visits. Each location has its own furniture, four stories and a mix of unpacking, tidying and rearranging. Endless continues with more combinations after the album. A new visitor can start with any location.
+
 ## How to play
 
 - Choose a nickname and a look for your little mover. Pick a pet or choose **No pet**. You can change these later.

@@ -6,7 +6,8 @@ export function carton(box,open=false){
   const key=JSON.stringify([box.style,box.size,open])
   if(memo.has(key))return memo.get(key)
   const [w,d,h]=box.size,p=new Pen(176,160,88,113)
-  p.at(0,-(w+d)/4,()=>{
+  p.fade(.20,()=>p.oval(2,4,(w+d)*.50,(w+d)*.24,'#773f50'))
+  p.at(-(w-d)/2,-(w+d)/4,()=>{
     p.block(0,0,0,w,d,h,kraft)
     p.edge([1,d,2],[w-2,d,2],'#c77843')
     p.edge([w,2,2],[w,d-2,2],'#91493f')
