@@ -1,0 +1,26 @@
+# Little Landing
+
+[Play Little Landing](https://mitchellcirey.github.io/Unpackin/)
+
+An original, unhurried Three.js game about making a home on the coast. Open a box or clean up a spill. Put things on furniture, the floor, or the walls. You decide what feels right.
+
+## How to play
+
+- Click or tap a moving box, then choose a spot. Dragging works too. Select any loose belonging to move it again.
+- Open a dresser drawer by clicking its front. Use **D** to cycle drawers. Turn an item with **R** or right-click.
+- Use **B** while holding an item to put it aside. Open Belongings with empty hands to retrieve it, find a hidden item, or pick from a box.
+- Sweep through spills or tap them. Cleanup objectives never judge your arrangement.
+- **Z** undoes a move. **H** suggests an optional spot. **Esc** returns an item. Zoom with the wheel or the plus and minus buttons. **0** resets the view.
+- Open the room album to pick a different room, or choose Endless. Settings includes optional automatic progression.
+
+Rooms and awards save to the current browser on the current device. Use the music button to play either instrumental on Suno. The game and sounds can work offline after the website has cached them. Streaming and live friend updates need a connection.
+
+## Friends
+
+Pick a nickname and portrait, then copy your invite link. Exchange links and accept to add each other. Links contain a random player ID, nickname, portrait, and progress totals. Share them with people you trust. Progress on a saved card reflects its latest update. If both friends choose Go online, the browsers can exchange updated totals using PeerJS. Direct connections may expose a network address to the other player. Room layouts are not sent.
+
+## Build
+
+Use Node 22 or newer. Run `npm ci`, then `npm start` for the local development server. Run `npm run build` for the standalone HTML file in `dist` and the GitHub Pages site in `docs`. The published branch contains just the contents of `docs`.
+
+The art is drawn with integer pixel tools on an orthographic Three.js stage. The harbor panorama was generated with Higgsfield. Foley was generated with ElevenLabs. The two takes of *A Window for the Fern* are played through the Suno player. See [the dependency notices](NOTICES.md) for the libraries and fonts.

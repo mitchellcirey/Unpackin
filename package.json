@@ -1,0 +1,25 @@
+{
+  "name": "little-landing",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "dev": "node tools/serve.mjs",
+    "build": "node tools/build.mjs && node tools/publish.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node tools/check.mjs",
+    "previews": "node tools/previews.mjs"
+  },
+  "dependencies": {
+    "@fontsource/jersey-10": "^6.0.0",
+    "@fontsource/pixelify-sans": "^6.0.0",
+    "peerjs": "^1.5.5",
+    "three": "0.185.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.7",
+    "playwright": "1.66.0",
+    "pngjs": "7.0.0"
+  }
+}

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Little Landing</title>
+<meta name="description" content="A cozy pixel art game about making a seaside home. Unpack, clean up and decorate wherever you like.">
+<meta name="theme-color" content="#8bcfcc">
+<style>/*css*/</style>
+</head>
+<body class="home">
+<canvas id="sky" aria-hidden="true"></canvas>
+<main id="board" aria-label="Arrange the room" tabindex="0"><div id="world"></div></main>
+<section id="mainMenu" aria-label="Little Landing">
+  <div id="menuButtons">
+    <button id="play" class="big" data-icon="house"><span>Play</span></button>
+    <div class="menuRow">
+      <button id="levels" data-icon="album">Rooms</button>
+      <button id="badges" data-icon="medal">Awards</button>
+      <button id="friends" data-icon="friends">Friends</button>
+    </div>
+    <div id="totals" class="plate"></div>
+  </div>
+</section>
+<div id="prize" class="plate" role="status" hidden></div>
+<header class="plate" id="status">
+  <div id="emblem" data-icon="house"></div>
+  <div id="summary"><div class="roomTitle"><span id="roomNo">01</span><strong id="name">Seaside Bedroom</strong></div>
+  <div class="progress"><div id="track"><div id="fill"></div></div><span id="count"></span></div></div>
+</header>
+<nav class="row corner east north" aria-label="Game menu">
+  <button data-icon="house" id="home" title="Main menu" aria-label="Main menu"></button>
+  <button data-icon="album" id="album" aria-label="Room album" title="Room album"></button>
+  <button data-icon="radio" id="radio" aria-label="Music" title="Music"></button>
+  <button data-icon="settings" id="settings" aria-label="Settings and help" title="Settings and help"></button>
+</nav>
+<div class="row corner west south">
+  <button data-icon="undo" id="undo" aria-label="Undo" title="Undo (Z)"></button>
+  <button data-icon="box" id="storage" aria-label="Belongings and storage" title="Belongings and storage (B)"></button>
+  <button data-icon="hint" id="hint" aria-label="Show a hint" title="Hint (H)"></button>
+  <button data-icon="close" id="cancel" hidden aria-label="Put back" title="Put back (Esc)"></button>
+  <button data-icon="rotate" id="rotate" hidden aria-label="Turn item" title="Turn item (R)"></button>
+</div>
+<div class="row corner east south">
+  <button data-icon="camera" id="camera" aria-label="Save a photo" title="Save a photo"></button>
+  <button data-icon="minus" id="minus" aria-label="Zoom out" title="Zoom out (-)"></button>
+  <button data-icon="plus" id="plus" aria-label="Zoom in" title="Zoom in (+)"></button>
+</div>
+<div id="hintbar" class="plate" role="status" aria-live="polite"></div>
+<div id="finish" hidden><button class="big" id="continue" data-icon="next">Room complete</button></div>
+<div id="tip" class="plate" hidden></div>
+<dialog id="panel" class="plate">
+  <button id="close" data-icon="close" aria-label="Close"></button>
+  <div id="content"></div>
+  <section id="player" hidden>
+    <h2>Harbor radio</h2>
+    <div class="panorama"></div>
+    <h3>A Window for the Fern</h3>
+    <div class="actions"><button id="take1" class="label">Take 1</button><button id="take2" class="label">Take 2</button><button id="silence" class="label">Stop</button></div>
+    <div id="stream"></div>
+    <p>Press play in Suno, then close this window to keep arranging. Streaming needs internet.</p>
+    <div class="actions"><a href="https://suno.com/song/dd60bf98-92ac-4e8c-a86c-a1738e03c684" target="_blank" rel="noopener">Open take 1</a><a href="https://suno.com/song/6ad6bb98-eeba-43bb-adb2-42d1e8d628bf" target="_blank" rel="noopener">Open take 2</a></div>
+  </section>
+</dialog>
+<script>window.ASSETS=/*assets*/</script>
+<script>/*game*/</script>
+</body>
+</html>

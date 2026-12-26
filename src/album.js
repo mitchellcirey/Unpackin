@@ -1,0 +1,82 @@
+import { Pen,canvas } from './pixel.js'
+import { W,H,X,Y } from './room.js'
+import { roomArt,makeLevel } from './levels.js'
+import { progress,remaining,validate,fresh,surface } from './rules.js'
+import { carton } from './boxes.js'
+import { sprite } from './items.js'
+import { cat } from './props.js'
+import { litter } from './mess.js'
+import { chapters,storyLength } from './campaign.js'
+
+export const modes={clean:'Clean up',unpack:'Unpack',mixed:'Unpack & clean'}
+const thumbs=new Map()
+export function miniature(l,image,state){
+  const p=new Pen(W,H,X,Y)
+  const draws=[]
+  roomArt(l,(order,draw)=>draws.push({order,draw}),image)
+  if(l.cat)draws.push({order:36,draw:p=>cat(p,...p.pt(...l.cat))})
+  const place=(art,x,z,h=0)=>{
+    const [u,v]=p.pt(x,z,h)
+    p.blit(art.c,u-art.ox,v-art.oy)
+  }
+  for(const c of draws.sort((a,b)=>a.order-b.order))c.draw(p)
+  for(const m of l.mess)if(!state.cleared[m.key])place(litter(m.kind,m.seed),m.x,m.z,m.h)
+  l.boxes.forEach((b,i)=>{
+    const left=remaining(l,state,i).length
+    if(left)place(carton(b,b.open||left<b.items.length),b.x,b.z)
+  })
+  for(const it of l.items){
+    const o=state.placed[it.key]
+    if(!o||o.area==='storage'||surface(l,o).tag==='drawer')continue
+    place(sprite(it.id,o.turned),o.x,o.z,surface(l,o).h)
+  }
+  return p.c
+}
+export function card(l,image,state){
+  const key=l.number+'-'+JSON.stringify(state)
+  let thumb=thumbs.get(key)
+  if(!thumb){
+    if(thumbs.size>=16)thumbs.delete(thumbs.keys().next().value)
+    thumb=miniature(l,image,state)
+    thumbs.set(key,thumb)
+  }
+  const c=canvas(W,H),ctx=c.getContext('2d')
+  ctx.fillStyle=l.t.sky[0];ctx.fillRect(0,0,W,H)
+  for(let j=0;j<30;j++){
+    ctx.globalAlpha=(j+1)/30;ctx.fillStyle=l.t.sky[1];ctx.fillRect(0,Math.floor(j*H/30),W,Math.ceil(H/30))
+  }
+  ctx.globalAlpha=1
+  if(l.flip){ctx.translate(W,0);ctx.scale(-1,1)}
+  ctx.drawImage(thumb,0,0)
+  return c
+}
+export function showAlbum(g,start=g.index){
+  const pageSize=6
+  const pg=Math.floor(start/pageSize),first=pg*pageSize
+  const endless=first>=storyLength
+  const $=id=>document.getElementById(id)
+  g.panel('<h2>Room album</h2><p>Pick any room. Each one remembers your arrangement.</p>'+
+    '<div class="tabs"><button id="storyTab" class="label">Rooms</button><button id="today" class="label">Current room</button><button id="infinite" class="label">Endless</button></div>'+
+    '<div id="grid"></div><div class="pages"><button id="prev" class="label" aria-label="Previous page">‹</button><span id="folio"></span><button id="more" class="label" aria-label="Next page">›</button></div>')
+  $('panel').classList.add('wide')
+  $('storyTab').onclick=()=>showAlbum(g,0)
+  $('today').onclick=()=>showAlbum(g,g.index)
+  $('infinite').onclick=()=>showAlbum(g,Math.max(storyLength,g.save.endless||0))
+  $(endless?'infinite':'storyTab').classList.add('active')
+  $('folio').textContent=endless?'Endless   '+(first-storyLength+1)+' – '+(first-storyLength+pageSize):'Rooms   '+(first+1)+' – '+Math.min(first+pageSize,storyLength)+'  of  '+storyLength
+  $('prev').disabled=first===0
+  $('prev').onclick=()=>showAlbum(g,Math.max(first-pageSize,0))
+  $('more').onclick=()=>showAlbum(g,first+pageSize)
+  for(let i=first;i<first+pageSize;i++){
+    const l=makeLevel(i)
+    const stored=g.save.rooms[i]
+    const state=validate(l,stored)?stored:fresh(l)
+    const {amount,total}=progress(l,state)
+    const b=document.createElement('button')
+    b.className='postcard'+(g.index===i?' current':'')
+    b.innerHTML='<span class="folioNo">'+(i<storyLength?i+1:'∞ '+(i-storyLength+1))+'</span><strong>'+l.title+'</strong><span>'+modes[l.mode]+' &nbsp; '+(amount===total?'✓':amount+' / '+total)+'</span>'
+    b.onclick=()=>{$('panel').close();if(i!==g.index)g.load(i);else g.menu(false)}
+    $('grid').append(b)
+    requestAnimationFrame(()=>{if(b.isConnected)b.prepend(card(l,g.image,state))})
+  }
+}
