@@ -1,13 +1,13 @@
 import {settle} from './support.js'
 import {A,B,T,X,Y} from './room.js'
 
-export const names={nightstand:'nightstand',shelf:'shelf',dresser:'dresser',desk:'desk',bed:'bed',drawer:'drawer',chair:'chair',table:'table',counter:'counter',sill:'windowsill',hob:'stove',sofa:'sofa',bench:'bench',floor:'floor',wall:'wall',storage:'storage',sink:'sink',rack:'rack',tub:'tub',worktop:'worktop',piano:'piano',mat:'mat'}
+export const names={cupboard:'cupboard',nightstand:'nightstand',shelf:'shelf',dresser:'dresser',desk:'desk',bed:'bed',drawer:'drawer',chair:'chair',table:'table',counter:'counter',sill:'windowsill',hob:'stove',sofa:'sofa',bench:'bench',floor:'floor',wall:'wall',storage:'storage',sink:'sink',rack:'rack',tub:'tub',worktop:'worktop',piano:'piano',mat:'mat'}
 
 
 export function fresh(level,pet=true){
   const placed={}
   for(const it of level.items)if(it.start)placed[it.key]={...it.start}
-  return settle(level,{placed,tidied:{},cleared:{},drawer:-1,turns:0},pet)
+  return settle(level,{placed,tidied:{},cleared:{},cupboard:null,drawer:-1,turns:0},pet)
 }
 export function remaining(level,state,box){
   return level.items.filter(i=>i.box===box&&!state.placed[i.key])

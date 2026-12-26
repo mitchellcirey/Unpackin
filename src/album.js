@@ -9,7 +9,7 @@ import { settle } from './support.js'
 import { litter } from './mess.js'
 import { chapters,storyLength } from './campaign.js'
 
-export const modes={clean:'Clean up',unpack:'Unpack',mixed:'Unpack & clean'}
+export const modes={clean:'Clean up',unpack:'Unpack',mixed:'Unpack & clean',arrange:'Rearrange'}
 const thumbs=new Map()
 export function miniature(l,image,state,pet='Cat'){
   const p=new Pen(W,H,X,Y)
@@ -28,7 +28,7 @@ export function miniature(l,image,state,pet='Cat'){
   })
   for(const it of l.items){
     const o=state.placed[it.key]
-    if(!o||o.area==='storage'||surface(l,o).tag==='drawer')continue
+    if(!o||o.area==='storage'||surface(l,o).inside||surface(l,o).tag==='drawer')continue
     place(sprite(it.id,o.turned),o.x,o.z,surface(l,o).h)
   }
   return p.c
@@ -53,8 +53,10 @@ export function card(l,image,state,pet='Cat'){
 }
 export function showAlbum(g,start=g.index){
   const pageSize=6
-  const pg=Math.floor(start/pageSize),first=pg*pageSize
-  const endless=first>=storyLength
+  const endless=start>=storyLength
+  const offset=endless?storyLength:0
+  const pg=Math.floor((start-offset)/pageSize),first=pg*pageSize+offset
+  const end=endless?first+pageSize:Math.min(storyLength,first+pageSize)
   const $=id=>document.getElementById(id)
   g.panel('<h2>Room album</h2><p>Pick any room. Each one remembers your arrangement.</p>'+
     '<div class="tabs"><button id="storyTab" class="label">Rooms</button><button id="today" class="label">Current room</button><button id="infinite" class="label">Endless</button></div>'+
@@ -66,9 +68,9 @@ export function showAlbum(g,start=g.index){
   $(endless?'infinite':'storyTab').classList.add('active')
   $('folio').textContent=endless?'Endless   '+(first-storyLength+1)+' – '+(first-storyLength+pageSize):'Rooms   '+(first+1)+' – '+Math.min(first+pageSize,storyLength)+'  of  '+storyLength
   $('prev').disabled=first===0
-  $('prev').onclick=()=>showAlbum(g,Math.max(first-pageSize,0))
-  $('more').onclick=()=>showAlbum(g,first+pageSize)
-  for(let i=first;i<first+pageSize;i++){
+  $('prev').onclick=()=>showAlbum(g,endless&&first===storyLength?storyLength-1:Math.max(first-pageSize,0))
+  $('more').onclick=()=>showAlbum(g,end)
+  for(let i=first;i<end;i++){
     const l=makeLevel(i)
     const stored=g.save.rooms[i]
     const state=validate(l,stored)?settle(l,structuredClone(stored),!!g.pet):fresh(l,!!g.pet)

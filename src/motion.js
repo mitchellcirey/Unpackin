@@ -3,6 +3,7 @@ import { W,H,X,Y } from './room.js'
 import { pullout } from './furniture.js'
 import { litter,scrubFx } from './mess.js'
 import { girl, companion } from './people.js'
+import { openArt,cabinetItem } from './cupboards.js'
 import { carton } from './boxes.js'
 import { sprite } from './items.js'
 import { remaining,finished,surface } from './rules.js'
@@ -32,7 +33,7 @@ export function createParts(l){
       return trim(p)
     }))
   }
-  return {drawers,stains:l.mess.map(m=>litter(m.kind,m.seed))}
+  return {drawers,open:openArt(l),stains:l.mess.map(m=>litter(m.kind,m.seed))}
 }
 function border(p,a,hot=false){
   const {x,z,h,w,d}=a
@@ -62,6 +63,7 @@ export function paint(game,now){
       p.heart(u+21,v-33+bob,'#ff8895')
     }
   }
+  if(parts.open[state.cupboard])s.place(parts.open[state.cupboard],34,0,0,0)
   if(l.chest&&state.drawer>=0){
     let {x,z}=l.chest,partsD=parts.drawers[state.drawer]
     s.place(partsD[0],41,x,z,0,{kind:'drawer'})
@@ -100,6 +102,10 @@ export function paint(game,now){
     if(!o||held?.item===item&&held.job.picked)continue
     if(o.area==='storage')continue
     const f=surface(l,o)
+    if(f.inside){
+      if(state.cupboard===f.inside)s.place(...cabinetItem(l,f,item,o),{kind:'item',item})
+      continue
+    }
     if(f.tag==='drawer'&&f.index!==state.drawer)continue
     const {x,z}=o, q=sprite(item.id,o.turned)
     const [u,v]=s.project(x,z,f.h)
@@ -113,6 +119,9 @@ export function paint(game,now){
     }
     const layer=f.tag==='drawer'?42:60+(x+z)*.025
     s.place(q.shaded,layer+v*.001+(o.order||0)*1e-8,x,z,f.h,{kind:'item',item},lift)
+    if(item.start&&!item.decoration&&!state.tidied[item.key]&&item!==held?.item&&!game.photo&&!game.home){
+      p.star(u+7,v-q.oy-2+bob,ink,5);p.star(u+7,v-q.oy-2+bob,honey[0],4)
+    }
     if(motion&&game.dropKey===item.key&&dt<430){
       for(let j=0;j<5;j++)p.star(u+Math.cos(j*2)*17,v-8-13*dt/430+Math.sin(j*2)*9,j%2?white:honey[0],dt<260?3:1)
     }
@@ -133,11 +142,11 @@ export function paint(game,now){
   who.hidden=game.home||game.photo||!!held||w.busy||(!near&&now>game.greeting)
   if(!who.hidden){
     who.textContent=game.save.profile?.name||'Seashell'
-    who.style.left=(ax/W*100)+'%';who.style.top=((ay-58)/H*100)+'%'
+    who.style.left=((l.flip?W-ax:ax)/W*100)+'%';who.style.top=((ay-58)/H*100)+'%'
   }
   if(!game.photo)for(const q of w.queue)if(q.dest&&q.dest.area!=='storage'){
     const f=surface(l,q.dest)
-    if(f.tag==='drawer'&&f.index!==state.drawer)continue
+    if(f.inside||f.tag==='drawer'&&f.index!==state.drawer)continue
     const [u,v]=s.project(q.dest.x,q.dest.z,f.h)
     a.fade(.8,()=>a.oval(u,v,8,3,'#9be5d0',cream))
     a.star(u,v-1,white,3)

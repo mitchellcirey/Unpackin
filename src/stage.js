@@ -86,7 +86,7 @@ export class Stage{
       this.sheet(order,face?p:trim(p),face)
     }
     roomArt(level,add,image)
-    this.targets=level.areas.map(a=>{
+    this.targets=level.areas.filter(a=>!a.inside).map(a=>{
       const {x,z,w,d,h}=a
       const q=new Mesh(quad([pos(x,z,h),pos(x+w,z,h),pos(x+w,z+d,h),pos(x,z+d,h)]),new MeshBasicMaterial({side:DoubleSide}))
       q.userData.area=a

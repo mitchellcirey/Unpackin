@@ -3,21 +3,18 @@ import { bedroom } from './bedroom.js'
 import { kitchen } from './kitchen.js'
 import { lounge } from './lounge.js'
 import { bath } from './bath.js'
-import { floor } from './support.js'
+import { studio,greenhouse } from './creative.js'
+import { music,library } from './hobby.js'
+import { sewing,laundry } from './clothes.js'
+import { interiors } from './cupboards.js'
+import { pages } from './stories.js'
+import { floor,floorBlocks,inside,bounds } from './support.js'
 import { itemFor } from './items.js'
 import { themes } from './room.js'
 
 // Each room supplies its own boxes, surfaces, and floor plan. The visit selects
 // the time of day, belongings, cleanup tasks, and starting arrangement.
-export const rooms=[bedroom,kitchen,lounge,bath]
-const titles=[
-  ['Seaside Bedroom','Moving Day','First night here. The surf sounds just like the shell I used to hold to my ear.'],
-  ['Lemon Kitchen','A Gift of Lemons','My neighbor downstairs left a sack of lemons by my door. I took her half a pie and brought home a job.'],
-]
-const cleanNames=[
-  ['Paw Prints','I knocked over a flowerpot and tracked soil all the way back to my quilt.'],
-  ['Sunday Crumbs','The first batch of biscuits came out a little dark. The gulls ate them anyway.'],
-]
+export const rooms=[bedroom,kitchen,lounge,bath,studio,greenhouse,music,library,sewing,laundry]
 const tasks=[
   'paw soil scrap dust yarn leaf dust paw',
   'flour bits water wrapper scrap coffee bits flour'
@@ -32,7 +29,7 @@ export function shuffled(arr,r){
   return out
 }
 export const chapters=rooms
-export const storyLength=12
+export const storyLength=rooms.length*4
 // Keep visits attached to their original floor plan when new rooms join the album.
 export function upgrade(save){
   const width=save.albumWidth||2
@@ -47,26 +44,56 @@ export function upgrade(save){
   save.albumWidth=rooms.length
   return save
 }
+function scatter(l,points,count,avoid,rand){
+  const clutter=[]
+  const solids=floorBlocks(l,{placed:{},drawer:-1})
+  const obstacles=avoid.map(([x,z])=>bounds(x,z,14,13))
+  if(l.cat)obstacles.push(bounds(l.cat[0],l.cat[1],28,19))
+  for(let i=0;i<300&&clutter.length<count;i++){
+    let [x,z,h=0]=points[i]||[55+Math.floor(rand()*166),43+Math.floor(rand()*152)]
+    if(h){
+      const match=l.areas.find(a=>!a.inside&&a.tag!=='drawer'&&Math.abs(a.h-h)<2&&inside(x,z,[a.x,a.z,a.w,a.d])&&!a.block?.some(b=>inside(x,z,b,5)))
+      if(!match)continue
+      h=match.h
+    }else if(solids.some(b=>inside(x,z,b,7)))continue
+    if(obstacles.some(b=>inside(x,z,b,6)))continue
+    const u=x-z,v=(x+z)/2-h
+    if(clutter.some(q=>Math.abs(q.u-u)<29&&Math.abs(q.v-v)<17))continue
+    clutter.push({x,z,h,u,v})
+  }
+  return clutter
+}
 export function makeLevel(index){
   const n=rooms.length,cycle=Math.floor(index/n),idx=index%n
-  const seed=(208+index*13837)>>>0,r=random(seed)
-  const plan=rooms[idx](),t=themes[(idx+cycle)%themes.length]
-  const mode=['unpack','clean','mixed','unpack'][(cycle+([2,7,11].includes(idx)?1:idx===4?2:0))%4]
-  const [first,subtitle,note]=titles[idx]||[plan.title,plan.title,plan.story]
-  const [cleanupTitle,cleanupNote]=idx===2?['Popcorn Night','We fell asleep before the end. Now the sofa is full of popcorn.']:cleanNames[idx]||['Splash Zone','A long soak, a whole lot of bubbles and a very soggy bath mat.']
-  const clean=mode==='clean'
-  const title=clean?cleanupTitle:first
-  const story=clean?cleanupNote:note||'A warm bath after a long day. The whole house smells like my favorite rose soap.'
+  const seed=(208+(cycle*19+idx)*13837)>>>0,r=random(seed)
+  const plan=rooms[idx](),t=themes[(idx+cycle)%themes.length],units=interiors(plan)
+  const [order,entry,cName,cNote,mName,mNote,rName,rNote,bonus]=pages[idx]
+  const endless=index>=storyLength
+  const [mode,title,story]={
+    u:['unpack',plan.title,entry],c:['clean',cName,cNote],
+    m:['mixed',mName,mNote],r:['arrange',rName,rNote]
+  }[order[endless?Math.floor(r()*4):cycle]]
+  const clean=mode==='clean',arrange=mode==='arrange'
   const dirt=(plan.dirt||tasks[idx]||'leaf dust scrap coffee paw bits').split(' ')
-  const spots=plan.dots||coords[idx]||coords[0]
-  const all=plan.boxes.flatMap(b=>b.items)
-  const boxes=clean?[]:plan.boxes
-  const mess=mode==='unpack'?[]:spots.slice(0,clean?10:5).map(([x,z,h=0],i)=>({key:'m'+i,x,z,h,kind:dirt[i%dirt.length],seed:i+seed}))
+  const layout=plan.dots||coords[idx]||coords[0]
+  const spots=endless?shuffled(layout,r):layout
+  const all=plan.boxes.flatMap(b=>b.items),extra=bonus.split(' ')
+  let boxes=clean||arrange?[]:plan.boxes
+  if(endless||mode==='mixed'&&idx>3){
+    const collection=shuffled([...new Set([...extra,...all])],r)
+    boxes=boxes.map((b,i)=>({...b,items:collection.slice(i*5,(i+1)*5)}))
+  }
   const items=boxes.flatMap((b,i)=>b.items.map((id,k)=>({key:i+'-'+k,id,box:i,k})))
-  if(clean)shuffled(all,r).slice(0,6).forEach((id,i)=>{
-    const [x,z,h=0]=spots[10+i]
-    items.push({id,key:'loose'+i,box:-1,decoration:true,start:{x,z,h,turned:r()<.5,area:'floor'}})
+  const loose=arrange?shuffled(extra,r):clean?shuffled(all,r).slice(0,6):[]
+  const avoid=[]
+  loose.forEach((id,i)=>{
+    const [x,z,h=0]=spots[arrange?i:10+i]
+    avoid.push([x,z])
+    items.push({id,key:'loose'+i,box:-1,decoration:clean,start:{x,z,h,turned:r()<.5,area:'floor'}})
   })
-  return {...plan,idx,mode,cycle,boxes,items,mess,title,subtitle,story,t,seed,number:index+1,view:index%4,
+  const level={...plan,units,idx,mode,cycle,boxes,items,title,story,t,seed,flip:cycle>0&&(cycle%3===1||endless&&r()<.5),number:index+1,view:(idx+cycle)%4,
     byKey:Object.fromEntries([...plan.areas,floor].map(a=>[a.key,a]))}
+  const count=clean?10:mode==='mixed'?5:0
+  level.mess=scatter(level,spots,count,avoid,r).map(({x,z,h},i)=>({key:'m'+i,x,z,h,kind:dirt[i%dirt.length],seed:i+seed}))
+  return level
 }

@@ -146,6 +146,7 @@ export function bath(){
   return plan('Bubble Bath','Bath time|Vanity|Fresh linen',[
     'duck shampoo soap salts shell','perfume brushCup hairdryer pump trinkets','towels linen towelsBlue candle pothos'
   ],[[114,93],[172,111],[172,163]],[['water','tub',14,100,30,76,36],['vanity','counter',51,5,21,31,46],['vanityR','counter',110,5,23,31,46],['top','shelf',198,7,29,20,99],['rack','rack',176,7,27,21,67],['space','shelf',177,8,49,20,37],['mat','mat',63,90,48,81,0],['tiny','table',201,48,22,22,23,25]],washroom,{
+    cabinets:[['Vanity',51,4,82,33,45],['Linen cabinet',171,6,60,26,36]],
     cat:[207,139,0],solids:[[5,91,47,99,36,10],[51,4,82,33],[171,6,60,26],[6,23,31,32],[196,43,32,32,23,10]],
     tile:true,dirt:'water dust water scrap paw water wrapper water leaf water',
     dots:[[137,131],[213,96],[81,77],[76,157],[147,187],[185,151],[145,56],[109,181],[201,34,37],[97,116],[111,27,46],[173,95],[210,185],[70,114],[155,155],[177,64]]

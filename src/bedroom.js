@@ -1,4 +1,4 @@
-import { ink, cream, honey, pine, milk, walnut, random } from './pixel.js'
+import { ink, cream, honey, pine, milk, birch, walnut, random } from './pixel.js'
 import { A,B,T,themes,deck,rug,wall,corner,windowArt,mirror,poster,stringLight,hanging } from './room.js'
 import { bed,nightstand,bookcase,dresser,desk,shelf,stool,contact } from './furniture.js'
 import { plant,ivy,bookRow,stack } from './props.js'
@@ -8,12 +8,14 @@ const bedrooms=[
   ['braLilac','thongPeach','knit','braTeal','thongBlue','socks'],
   ['mug','headset','trinkets','journal','radio']
 ]
+import { cabinet } from './kitchen.js'
 import {area,box,drawChest,drawerAreas} from './layouts.js'
 export function bedroom(){
   const chest=drawChest()
   return {
     title:'Seaside Bedroom',place:'Ch. 1',story:'My first night above the bakery. The ocean sounds just like the shell I used to hold to my ear.',
     boxes:[box(136,117,0,bedrooms[0],true,[38,32,31]),box(194,108,1,bedrooms[1],false,[39,32,34]),box(203,161,2,bedrooms[2],false,[34,29,26])],
+    cabinets:[['Bookcase',10,3,64,24,29,true,1],['Nightstand',106,5,26,32,28,true,1,'wall']],
     solids:[[3,9,24,66],[34,2,82,34],[132,4,88,31],[163,46,26,25,31,24],[208,40,31,31,39,24],[4,104,34,30,33,24],[4,138,111,67,32,29]],
     areas:[
       area('seat','chair',165,48,22,20,31),area('caseTop','shelf',5,31,20,18,83),
@@ -45,6 +47,7 @@ function paintBedroom(level,add,image){
   })
   add(10,p=>{
     bookcase(p,t,3,9)
+    p.mirror(()=>cabinet(p,10,3,64,24,29,t.trim,birch,2))
     drawerAndDesk(p,t)
     shelf(p,t,128,96,80,16)
     hanging(p,82,129,25)

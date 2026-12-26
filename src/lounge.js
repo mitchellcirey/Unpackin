@@ -159,6 +159,7 @@ export function lounge(){
     'cushion throw bear star shell',
     'pothos radio photo books candle mug'
   ],[[167,73],[196,122],[143,161]],[['sofa','sofa',22,80,27,61,29],['loungeTable','table',86,89,51,31,24],['tv','counter',89,23,75,13,33],['extra','table',42,175,22,19,32,21,{block:[[46,177,14,14]]}]],loungeScene,{
+    cabinets:[['TV cupboard',66,5,122,31,32,false,2,'wall']],
     solids:[[5,47,50,137],[66,5,122,31],[84,87,55,35,24,23],[198,16,35,35],[10,8,20,24],[36,168,34,32,32,23]],
     cat:[34,106,30],dirt:'bits wrapper coffee confetti scrap dust bits water paw leaf',
     dots:[[132,173],[169,111],[95,146],[86,77],[216,96],[145,55],[60,126],[203,166],[120,101,24],[70,168],[101,96,24],[157,147],[165,185],[210,70],[180,49],[75,110]]

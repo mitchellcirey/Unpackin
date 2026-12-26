@@ -91,6 +91,15 @@ function icon(n){
       p.dot(10,11,white,2);p.dot(18,8,honey[0],2);break
     case 'next':
       p.poly([3,9,13,9,13,3,22,12,13,21,13,15,3,15],cream,ink);break
+    case 'cabinet':
+      p.rect(2,2,20,20,oak[1],ink)
+      for(const x of [3,12]){
+        p.rect(x,5,9,15,pine[1],ink)
+        p.rect(x+2,7,5,11,pine[0],pine[2])
+        p.oval(x===3?9:14,12,1,2,honey[0],ink)
+      }
+      p.rect(1,1,22,4,oak[0],ink)
+      p.rect(3,21,3,2,ink);p.rect(18,21,3,2,ink);break
     case 'box':
       p.rect(3,8,18,14,oak[1],ink);p.poly([3,8,0,3,8,3,12,8,16,3,23,3,20,8],oak[0],ink)
       p.rect(10,9,4,5,cream);p.heart(12,16,blush[2]);break
