@@ -14,8 +14,10 @@ export function bedroom(){
   return {
     title:'Seaside Bedroom',place:'Ch. 1',story:'My first night above the bakery. The ocean sounds just like the shell I used to hold to my ear.',
     boxes:[box(136,117,0,bedrooms[0],true,[38,32,31]),box(194,108,1,bedrooms[1],false,[39,32,34]),box(203,161,2,bedrooms[2],false,[34,29,26])],
+    solids:[[3,9,24,66],[34,2,82,34],[132,4,88,31],[163,46,26,25,31,24],[208,40,31,31,39,24],[4,104,34,30,33,24],[4,138,111,67,32,29]],
     areas:[
-      area('quilts','bed',47,141,36,60,31,32),area('foot','bed',84,170,25,31,33,32),
+      area('seat','chair',165,48,22,20,31),area('caseTop','shelf',5,31,20,18,83),
+      area('quilts','bed',47,141,36,60,31,32),area('foot','bed',83,142,27,59,33,32),
       area('night','nightstand',19,106,18,26,33,26),
       area('caseHigh','shelf',8,15,17,25,56,21),area('caseMid','shelf',8,43,17,24,31,21),
       area('vanity','dresser',56,6,56,27,48,23),

@@ -154,7 +154,7 @@ button.postcard canvas{border-radius:4px;aspect-ratio:500/406;width:100%;max-wid
 }
 
 .identity,.pal,.network{display:flex;align-items:center;gap:9px;justify-content:space-between;margin:13px 0}
-.identity input{font:22px Jersey;color:var(--ink);user-select:text;border:2px solid #704758;border-radius:7px;background:#fff8e5;min-width:0;flex:1;padding:9px}
+.identity input,#yourName{font:22px Jersey;color:var(--ink);user-select:text;border:2px solid #704758;border-radius:7px;background:#fff8e5;min-width:0;flex:1;padding:9px}
 #avatar{width:51px;min-width:51px;height:51px}
 #avatar canvas{width:44px;max-width:none}
 .identity button,.network button,.mini{height:auto;padding:8px 10px 11px;font-size:21px;min-width:0}
@@ -169,3 +169,41 @@ button.postcard canvas{border-radius:4px;aspect-ratio:500/406;width:100%;max-wid
 #friends{position:relative}
 .fine{font-size:18px;line-height:1.13;margin:4px 0}
 @media(max-width:420px){.pal{flex-wrap:wrap}.identity button,.network button{font-size:19px;padding:6px 7px 9px}.identity input{font-size:20px}}
+
+#profile{height:50px;padding:0 10px 5px;gap:5px;justify-content:space-between;font-size:clamp(22px,1.85vw,30px)}
+#profile canvas{width:44px;max-width:16%;max-height:95%;object-fit:contain}
+#profile span:first-of-type{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.editMark{font-size:34px;color:#ad5949}
+#who{position:absolute;transform:translate(-50%,-100%);padding:2px 9px 6px;line-height:1;font-size:clamp(17px,1.65vw,23px);white-space:nowrap;pointer-events:none;border-width:2px}
+.home #who{display:none}
+#create label{display:block;font-size:24px}
+#panel:has(#create){width:min(558px,94vw)}
+#yourName{max-width:100%;width:300px;margin:10px auto 14px;text-align:center}
+.choices{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:2px 3px 6px}
+.choices button{min-width:0;height:auto;flex-direction:column;padding:0 1px 10px;gap:0;border-width:2px;font-size:20px}
+.choices button[aria-pressed=true]{background:#a5dfbe;box-shadow:inset 0 3px #e6ffcd,inset 0 -5px #5eaa96,0 3px var(--ink)}
+.choices button canvas{width:100%;max-width:65px}
+#looks button{padding-bottom:3px}
+#savePlayer{margin-top:9px;font-size:32px}
+@media(max-width:570px){
+ #pets{grid-template-columns:repeat(3,1fr)}
+ #pets button{flex-direction:row;gap:0;font-size:18px;min-height:54px;padding:2px 2px 7px}
+ #pets button canvas{width:39%}
+ .choices{gap:4px}
+ #profile{height:41px}
+ #profile canvas{width:37px}
+}
+@media(max-aspect-ratio:1/1){
+ .home #world{top:42%;width:min(95vw,57vh)}
+}
+@media(max-height:640px) and (orientation:landscape){
+ #profile{height:34px;font-size:19px;padding-bottom:4px}
+ #profile canvas{width:30px}
+ #logo{max-height:29vh;width:auto;max-width:100%}
+ #menuButtons{gap:8px}
+}
+@media(max-height:365px) and (orientation:landscape){
+ #logo{max-height:23vh}
+ .menuRow button{flex-direction:row;gap:2px;min-width:0}
+ .menuRow button canvas{width:17px}
+}

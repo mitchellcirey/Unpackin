@@ -2,7 +2,7 @@ import { Pen, trim, ink, cream, pine, white, honey,random,blush } from './pixel.
 import { W,H,X,Y } from './room.js'
 import { pullout } from './furniture.js'
 import { litter,scrubFx } from './mess.js'
-import { cat } from './props.js'
+import { girl, companion } from './people.js'
 import { carton } from './boxes.js'
 import { sprite } from './items.js'
 import { remaining,finished,surface } from './rules.js'
@@ -23,7 +23,6 @@ function marker(p,u,v){
   p.line(u-4,v-9,u+4,v-9,white)
 }
 export function createParts(l){
-  const cats=[0,1,2].map(i=>{const p=new Pen(72,50,36,36);cat(p,0,0,i);return trim(p)})
   const drawers=[]
   if(l.chest)for(let i=0;i<3;i++){
     const {x,z,w}=l.chest
@@ -33,7 +32,7 @@ export function createParts(l){
       return trim(p)
     }))
   }
-  return {cats,drawers,stains:l.mess.map(m=>litter(m.kind,m.seed))}
+  return {drawers,stains:l.mess.map(m=>litter(m.kind,m.seed))}
 }
 function border(p,a,hot=false){
   const {x,z,h,w,d}=a
@@ -49,13 +48,14 @@ function border(p,a,hot=false){
   })
 }
 export function paint(game,now){
-  const {stage:s,level:l,state,parts,held,hover,aim,options,motion}=game
+  const {stage:s,level:l,parts,held,hover,aim,options,motion,walker:w}=game
+  const state=w.visual()
   s.begin()
   const a=s.fx,p=s.over
   const bob=motion?Math.round(Math.sin(now/240)*2):0
-  if(l.cat){
+  if(l.cat&&game.pet){
     const happy=now<game.petTill
-    s.place(parts.cats[happy?2:motion&&now%3500<1600?1:0],36,...l.cat,{kind:'cat'})
+    s.place(companion(game.pet,happy?2:motion&&now%3500<1600?1:0),36,...l.cat,{kind:'cat'})
     if(happy){
       const [u,v]=s.project(...l.cat)
       p.heart(u+12,v-27+bob,'#e34760')
@@ -67,7 +67,7 @@ export function paint(game,now){
     s.place(partsD[0],41,x,z,0,{kind:'drawer'})
     s.place(partsD[1],44,x,z,0,{kind:'drawer'})
   }
-  const done=finished(l,state)
+  const done=!w.busy&&finished(l,state)
   for(let i=0;i<l.mess.length;i++){
     const m=l.mess[i]
     const [u,v]=s.project(m.x,m.z,m.h)
@@ -92,12 +92,12 @@ export function paint(game,now){
     {
       a.fade(.2,()=>a.oval(u+2,v+4,(w+d)*.50,(w+d)*.24,'#773f50'))
     }
-    s.place(carton(b,open),60+i,b.x,b.z,0,{kind:'box',i,left:left.length})
+    s.place(carton(b,open),60+(b.x+b.z)*.025,b.x,b.z,0,{kind:'box',i,left:left.length})
     if(show&&boxes[0].i===i&&!game.mark)marker(p,Math.round(u),Math.round(v-b.size[2]-(w+d)/4-(open?15:2)+bob))
   }
   for(const item of l.items){
     const o=state.placed[item.key]
-    if(!o||held?.item===item)continue
+    if(!o||held?.item===item&&held.job.picked)continue
     if(o.area==='storage')continue
     const f=surface(l,o)
     if(f.tag==='drawer'&&f.index!==state.drawer)continue
@@ -111,11 +111,36 @@ export function paint(game,now){
       pen.blit(q.c,-q.ox,-q.oy)
       q.shaded=pen
     }
-    const layer=f.tag==='drawer'?42:70
+    const layer=f.tag==='drawer'?42:60+(x+z)*.025
     s.place(q.shaded,layer+v*.001+(o.order||0)*1e-8,x,z,f.h,{kind:'item',item},lift)
     if(motion&&game.dropKey===item.key&&dt<430){
       for(let j=0;j<5;j++)p.star(u+Math.cos(j*2)*17,v-8-13*dt/430+Math.sin(j*2)*9,j%2?white:honey[0],dt<260?3:1)
     }
+  }
+  const [ax,ay]=s.project(w.x,w.z)
+  const blink=motion&&now%3650<135
+  const actor=girl(game.save.look||0,w.dir,w.back,w.step,w.pose,blink)
+  // A line to the camera increases x, z and height by the same amount.
+  // Let the nearest solid hide her feet when she walks behind furniture.
+  let depth=60+(w.x+w.z)*.025
+  for(const [x,z,width,d,h,order] of l.solids){
+    if(order&&Math.max(0,x-w.x,z-w.z)<Math.min(x+width-w.x,z+d-w.z,h))
+      depth=Math.min(depth,order-.1)
+  }
+  s.place(actor,depth,w.x,w.z,0,{actor:true})
+  const who=document.getElementById('who')
+  const near=Math.abs(game.pointer[0]-ax)<12&&game.pointer[1]<ay&&game.pointer[1]>ay-50
+  who.hidden=game.home||game.photo||!!held||w.busy||(!near&&now>game.greeting)
+  if(!who.hidden){
+    who.textContent=game.save.profile?.name||'Seashell'
+    who.style.left=(ax/W*100)+'%';who.style.top=((ay-58)/H*100)+'%'
+  }
+  if(!game.photo)for(const q of w.queue)if(q.dest&&q.dest.area!=='storage'){
+    const f=surface(l,q.dest)
+    if(f.tag==='drawer'&&f.index!==state.drawer)continue
+    const [u,v]=s.project(q.dest.x,q.dest.z,f.h)
+    a.fade(.8,()=>a.oval(u,v,8,3,'#9be5d0',cream))
+    a.star(u,v-1,white,3)
   }
   if(held){
     if(aim&&l.byKey[aim.area]&&game.showUntil>now)border(a,l.byKey[aim.area],true)
@@ -130,13 +155,13 @@ export function paint(game,now){
       const [u,v]=s.project(aim.x,aim.z,f.h)
       p.oval(u,v,10,4,'#4c837a','#ffffee')
       p.oval(u,v,7,2,'#a8efb0')
-      outline(p,q,u-q.ox,v-q.oy-5+bob)
-      p.blit(q.c,u-q.ox,v-q.oy-5+bob)
+      outline(p,q,u-q.ox,v-q.oy)
+      p.fade(.85,()=>p.blit(q.c,u-q.ox,v-q.oy))
     }else{
       const [u,v]=game.pointer
-      const x=Math.max(2,Math.min(W-q.c.width-2,u-q.ox)),y=Math.max(2,Math.min(H-q.c.height-2,v-q.oy-5))
-      outline(p,q,x,y)
-      p.blit(q.c,x,y)
+      p.oval(u,v,6,6,blush[2],ink)
+      p.line(u-3,v-3,u+2,v+2,white,2)
+      p.line(u-3,v+2,u+2,v-3,white,2)
     }
   }else if(!game.photo&&hover&&(hover.kind==='box'||hover.kind==='item'||hover.kind==='cat'||hover.kind==='mess')){
     const e=s.moving.find(e=>e.kind===hover.kind&&e.item===hover.item&&e.i===hover.i&&e.m===hover.m)

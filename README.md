@@ -2,11 +2,13 @@
 
 [Play Little Landing](https://mitchellcirey.github.io/Unpackin/)
 
-An original, unhurried Three.js game about making a home on the coast. Open a box or clean up a spill. Put things on furniture, the floor, or the walls. You decide what feels right.
+An original, unhurried Three.js game about making a home on the coast. Open a box or clean up a spill. Put things on open floor, on furniture, or in a drawer. You decide what feels right.
 
 ## How to play
 
-- Click or tap a moving box, then choose a spot. Dragging works too. Select any loose belonging to move it again.
+- Choose a nickname and a look for your little mover. Pick a pet or choose **No pet**. You can change these later.
+- Click or tap a moving box, then choose a clear spot. She walks over, collects the item and sets it down. Dragging works too. Select any loose belonging to move it again.
+- Queue moves as she walks. **Space** finishes the queue. Choose Quick steps or turn motion off in Settings.
 - Open a dresser drawer by clicking its front. Use **D** to cycle drawers. Turn an item with **R** or right-click.
 - Use **B** while holding an item to put it aside. Open Belongings with empty hands to retrieve it, find a hidden item, or pick from a box.
 - Sweep through spills or tap them. Cleanup objectives never judge your arrangement.

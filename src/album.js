@@ -4,17 +4,18 @@ import { roomArt,makeLevel } from './levels.js'
 import { progress,remaining,validate,fresh,surface } from './rules.js'
 import { carton } from './boxes.js'
 import { sprite } from './items.js'
-import { cat } from './props.js'
+import { companion } from './people.js'
+import { settle } from './support.js'
 import { litter } from './mess.js'
 import { chapters,storyLength } from './campaign.js'
 
 export const modes={clean:'Clean up',unpack:'Unpack',mixed:'Unpack & clean'}
 const thumbs=new Map()
-export function miniature(l,image,state){
+export function miniature(l,image,state,pet='Cat'){
   const p=new Pen(W,H,X,Y)
   const draws=[]
   roomArt(l,(order,draw)=>draws.push({order,draw}),image)
-  if(l.cat)draws.push({order:36,draw:p=>cat(p,...p.pt(...l.cat))})
+  if(l.cat&&pet)draws.push({order:36,draw:()=>place(companion(pet),...l.cat)})
   const place=(art,x,z,h=0)=>{
     const [u,v]=p.pt(x,z,h)
     p.blit(art.c,u-art.ox,v-art.oy)
@@ -32,12 +33,12 @@ export function miniature(l,image,state){
   }
   return p.c
 }
-export function card(l,image,state){
-  const key=l.number+'-'+JSON.stringify(state)
+export function card(l,image,state,pet='Cat'){
+  const key=String(pet)+l.number+'-'+JSON.stringify(state)
   let thumb=thumbs.get(key)
   if(!thumb){
     if(thumbs.size>=16)thumbs.delete(thumbs.keys().next().value)
-    thumb=miniature(l,image,state)
+    thumb=miniature(l,image,state,pet)
     thumbs.set(key,thumb)
   }
   const c=canvas(W,H),ctx=c.getContext('2d')
@@ -70,13 +71,13 @@ export function showAlbum(g,start=g.index){
   for(let i=first;i<first+pageSize;i++){
     const l=makeLevel(i)
     const stored=g.save.rooms[i]
-    const state=validate(l,stored)?stored:fresh(l)
+    const state=validate(l,stored)?settle(l,structuredClone(stored),!!g.pet):fresh(l,!!g.pet)
     const {amount,total}=progress(l,state)
     const b=document.createElement('button')
     b.className='postcard'+(g.index===i?' current':'')
     b.innerHTML='<span class="folioNo">'+(i<storyLength?i+1:'∞ '+(i-storyLength+1))+'</span><strong>'+l.title+'</strong><span>'+modes[l.mode]+' &nbsp; '+(amount===total?'✓':amount+' / '+total)+'</span>'
     b.onclick=()=>{$('panel').close();if(i!==g.index)g.load(i);else g.menu(false)}
     $('grid').append(b)
-    requestAnimationFrame(()=>{if(b.isConnected)b.prepend(card(l,g.image,state))})
+    requestAnimationFrame(()=>{if(b.isConnected)b.prepend(card(l,g.image,state,g.pet))})
   }
 }

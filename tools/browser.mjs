@@ -27,5 +27,6 @@ export async function testPage(browser,width=1366,height=800,url){
   await page.goto(url||await prepare())
   await page.waitForFunction(()=>window.game?.ready,null,{timeout:7000})
   await page.locator('#play').click()
+  if(await page.locator('#savePlayer').isVisible())await page.locator('#savePlayer').click()
   return page
 }

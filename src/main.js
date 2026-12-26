@@ -2,11 +2,14 @@ import { drawTitle } from './title.js'
 import { awards,measure,awardIcon,showAwards } from './awards.js'
 import { showFriends,initFriends } from './friends.js'
 import { showAlbum,card,modes } from './album.js'
-import { storyLength } from './campaign.js'
+import { storyLength,upgrade } from './campaign.js'
 import { Stage } from './stage.js'
 import { chapters,makeLevel } from './levels.js'
 import { itemFor,sprite } from './items.js'
-import { fresh,remaining,spots,targetAt,surface,progress,chooseDrawer,finished,validate,names } from './rules.js'
+import { fresh,remaining,surface,progress,finished,validate,names } from './rules.js'
+import { collisionSpaces,hitPoint,settle,bestSpot } from './support.js'
+import { Walker } from './walker.js'
+import { showProfile,updateProfile } from './profile.js'
 import { sky } from './sky.js'
 import { W,H } from './room.js'
 import { createParts,paint } from './motion.js'
@@ -23,7 +26,7 @@ const boxNames=['Keepsakes','Clothes','Odds & ends']
 
 class Game{
   constructor(){
-    this.save=read()
+    this.save=upgrade(read())
     this.save.rooms??={}
     this.index=this.save.index||0
     this.image=new Image()
@@ -37,6 +40,7 @@ class Game{
     this.photo=false
     decorate()
   }
+  get pet(){return this.save.pet==='No pet'?null:this.save.pet||'Cat'}
   async start(){
     await Promise.all([this.image.decode(),document.fonts.ready])
     document.body.style.setProperty('--harbor','url("'+ASSETS.window+'")')
@@ -45,15 +49,32 @@ class Game{
     $('mainMenu').prepend(drawTitle())
     this.menu(true)
     initFriends(this)
+    updateProfile(this)
     this.ready=true
     if(location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
+    let last=now()
     const tick=t=>{
+      const dt=Math.min((t-last)/1000,.08);last=t
+      if(!document.hidden&&this.home&&this.motion&&!$('panel').open){
+        this.walker.stroll(dt)
+        if(!this.skyTick||t-this.skyTick>90){
+          this.skyTick=t
+          sky($('sky'),this.level,true,t/1000)
+          const logo=$('logo').getContext('2d')
+          logo.clearRect(0,0,149,78)
+          logo.drawImage(drawTitle(t/1000),0,0)
+        }
+      }
+      if(!document.hidden&&!this.home&&!$('panel').open&&this.walker.walking){
+        this.walker.tick(dt)
+        this.dirty=true
+      }
       if(!document.hidden&&(!$('panel').open||this.dirty)){
         if(this.msgUntil&&t>this.msgUntil){this.msgUntil=0;this.hud()}
         if(this.dirty||t-this.lastFrame>=(this.motion?65:320)){
           paint(this,t)
           this.lastFrame=t;this.dirty=false
-          if(this.readyNext&&t>=this.readyNext&&!this.held&&!this.drag&&!$('panel').open&&finished(this.level,this.state)){
+          if(!this.walker.busy&&this.readyNext&&t>=this.readyNext&&!this.held&&!this.drag&&!$('panel').open&&finished(this.level,this.state)){
             this.load(this.index+1)
           }
         }
@@ -63,7 +84,14 @@ class Game{
     requestAnimationFrame(tick)
   }
   menu(on){
+    if(on)this.walker.flush()
     this.home=on
+    if(this.save.profile)updateProfile(this)
+    if(!on){
+      this.greeting=now()+3000
+      if(!this.walker.busy)this.walker.rest()
+      this.walker.tour=null;this.walker.till=null;this.walker.idleTime=0
+    }
     this.readyNext=0
     this.cancel()
     this.hideTip()
@@ -97,7 +125,8 @@ class Game{
     this.index=i
     this.level=makeLevel(i)
     const data=this.save.rooms[i]
-    this.state=validate(this.level,data)?structuredClone(data):fresh(this.level)
+    this.state=validate(this.level,data)?settle(this.level,structuredClone(data),!!this.pet):fresh(this.level,!!this.pet)
+    this.walker=new Walker(this)
     this.opened=new Set()
     this.history=[]
     this.held=this.hover=this.aim=this.drag=null
@@ -125,10 +154,10 @@ class Game{
   }
   update(){
     this.dirty=true
-    measure(this);this.earnedAward()
+    if(!this.walker.busy){measure(this);this.earnedAward()}
     this.msgUntil=0
     if(!finished(this.level,this.state))this.readyNext=0
-    else if(this.save.auto&&this.history.length&&!finished(this.level,this.history.at(-1)))this.readyNext=now()+5000
+    else if(!this.walker.busy&&this.save.auto&&this.history.length&&!finished(this.level,this.history.at(-1)))this.readyNext=now()+5000
     this.hud()
     this.persist()
   }
@@ -139,7 +168,7 @@ class Game{
     $('finish').hidden=true
   }
   hud(){
-    const {amount:n,total}=progress(this.level,this.state)
+    const {amount:n,total}=progress(this.level,this.walker.visual(true))
     $('name').textContent=this.level.title
     $('roomNo').textContent=String(this.index+1).padStart(2,'0')
     $('count').textContent=n+' / '+total
@@ -150,28 +179,33 @@ class Game{
     $('storage').title=storing?'Put in storage (B)':'Belongings and storage (B)'
     $('storage').setAttribute('aria-label',$('storage').title)
     $('storage').classList.toggle('store',storing)
-    const done=finished(this.level,this.state)&&!this.held
+    const done=finished(this.level,this.state)&&!this.held&&!this.walker.busy
     $('finish').hidden=!done
     $('hintbar').hidden=done
     if(this.held){
       const {item}=this.held
-      $('hintbar').innerHTML='<b>'+itemFor(item.id).name+'</b> &nbsp; Place anywhere'
+      $('hintbar').innerHTML='<b>'+itemFor(item.id).name+'</b> &nbsp; Pick a surface'
+    }else if(this.walker.busy){
+      const q=this.walker.queue[0]
+      $('hintbar').textContent=this.save.profile.name+(q.mess?' is cleaning':' is moving the '+itemFor(q.item.id).name.toLowerCase())+(this.walker.queue.length>1?'  ·  '+this.walker.queue.length+' moves':'')
     }else $('hintbar').textContent=this.level.mess.some(m=>!this.state.cleared[m.key])?(this.level.boxes.length?'Unpack & clean  ·  Tap or sweep':'Tap or sweep up the mess'):n===0?'Pick a box to unpack':''
     this.hideTip()
     this.dirty=true
   }
   take(item){
-    if(!item)return
-    this.held={item,turned:this.state.placed[item.key]?.turned||false,prior:this.state.drawer}
+    if(!item||this.held)return
+    $('board').focus({preventScroll:true})
+    this.held={item,job:this.walker.pick(item),turned:this.state.placed[item.key]?.turned||false,prior:this.state.drawer}
     this.mark=null;this.hover=null;this.showUntil=0;this.msgUntil=0
     this.opened.add(item.box)
     this.sound.play(!this.state.placed[item.key]&&!remaining(this.level,this.state,item.box).some(it=>it.k<item.k)&&item.k===0?'open':'unpack',.97+Math.random()*.12)
     this.recalculate()
+    this.aim=null
     this.hud()
   }
   recalculate(){
     const {item,turned}=this.held
-    this.options=[]
+    this.options=collisionSpaces(this.level,this.state,item,turned,!!this.pet)
     this.aim=this.target(...this.pointer)
     this.dirty=true
   }
@@ -185,12 +219,14 @@ class Game{
   cancel(){
     if(!this.held)return
     this.state.drawer=this.held.prior
+    this.walker.cancel()
     this.held=this.aim=null;this.showUntil=0;this.msgUntil=0
     this.hud()
   }
   undo(){
     if(this.held)this.cancel()
     else if(this.history.length){
+      this.walker.clear()
       this.state=this.history.pop();this.update()
       this.sound.play('unpack',.9)
     }
@@ -201,7 +237,8 @@ class Game{
   }
   drop(o=this.aim){
     if(!this.held||!o)return false
-    const {item,prior}=this.held
+    const {item,prior,job}=this.held
+    if(o.area!=='storage'&&!this.options.some(q=>q.area.key===o.area&&q.free(o.x,o.z)))return false
     this.record()
     this.history.at(-1).drawer=prior
     const area=surface(this.level,o)
@@ -209,24 +246,36 @@ class Game{
     this.state.turns++
     this.state.placed[item.key]={...o,order:this.state.turns}
     if(item.start)this.state.tidied[item.key]=true
-    this.dropAt=now();this.dropKey=item.key
-    if(finished(this.level,this.state)&&!finished(this.level,this.history.at(-1)))this.finishAt=now()
+    job.last=item.box>=0&&!job.from&&!remaining(this.level,this.state,item.box).length
     this.held=this.hover=this.aim=null;this.showUntil=0
-    this.sound.play(itemFor(item.id).material,.94+Math.random()*.1)
-    if(item.box>=0&&!this.history.at(-1).placed[item.key]&&!remaining(this.level,this.state,item.box).length)setTimeout(()=>this.sound.play('fold',1.02,.72),180)
-    if(o.area==='storage')this.sound.play('fold',.82,.6)
+    this.walker.send(job,o)
     this.update()
     return true
+  }
+  onPick(q){
+    this.sound.play('unpack',1.12,.52)
+    this.dirty=true
+  }
+  arrive(q){
+    if(q.mess){
+      this.cleanedAt[q.mess.key]=now()
+      this.sound.play(['coffee','water','paint','paw'].includes(q.mess.kind)?'soft':'unpack',.82+Math.random()*.4,.93)
+    }else{
+      this.dropAt=now();this.dropKey=q.item.key
+      this.sound.play(itemFor(q.item.id).material,.94+Math.random()*.1)
+      if(q.last)setTimeout(()=>this.sound.play('fold',1.02,.72),180)
+      if(q.dest.area==='storage')this.sound.play('fold',.82,.6)
+    }
+    if(!this.walker.busy&&finished(this.level,this.state)&&this.history.length&&!finished(this.level,this.history.at(-1)))this.finishAt=now()
+    this.update()
   }
   clean(m){
     if(!m||this.state.cleared[m.key])return
     this.record()
     this.state.cleared[m.key]=true
     this.state.turns++
-    this.cleanedAt[m.key]=now()
     this.mark=null;this.hover=null
-    this.sound.play(['coffee','water','paint','paw'].includes(m.kind)?'soft':'unpack',.82+Math.random()*.4,.93)
-    if(finished(this.level,this.state))this.finishAt=now()
+    this.walker.wipe(m)
     this.update()
   }
   drawerAt(u,v){
@@ -238,18 +287,23 @@ class Game{
   }
   open(i){
     this.state.drawer=this.state.drawer===i?-1:i
+    if(this.held)this.recalculate()
     this.sound.play('fold',this.state.drawer<0?1.16:.82,.7)
     this.update()
   }
   target(u,v){
-    return targetAt(this.stage,this.level,this.state,u,v,!!this.held?.turned)
+    if(!this.held)return null
+    const hit=this.stage.hit(u,v,0)
+    if(hit?.kind==='box'&&remaining(this.level,this.state,hit.i).length)return null
+    return hitPoint(this.stage,this.options,u,v)
   }
   hint(){
+    $('board').focus({preventScroll:true})
     if(!this.held){
       const item=this.level.items.find(i=>!i.decoration&&(i.start?!this.state.tidied[i.key]:!this.state.placed[i.key]))
       if(!item){
         this.mark=this.level.mess.find(m=>!this.state.cleared[m.key])
-        if(!this.mark){this.say('All done!');return}
+        if(!this.mark){if(this.walker.busy)this.walker.flush();else this.say('All done!');return}
         this.showUntil=now()+5500
         this.say(messLabel(this.mark.kind)+'  ·  Tap or press Enter',5000)
         this.dirty=true
@@ -257,26 +311,22 @@ class Game{
       }
       this.take(item)
     }
-    let tries=0,opt
-    while(tries++<2){
-      this.options=spots(this.level,this.state,this.held.item,this.held.turned)
-      opt=this.options.find(o=>o.candidates.length&&(o.area.tag!=='drawer'||o.area.index===this.state.drawer))
-      if(!opt)opt=chooseDrawer(this.level,this.state,this.held.item,this.options)
-      if(opt)break
-      this.turn()
+    const {item,turned}=this.held
+    let o
+    if(this.level.chest&&itemFor(item.id).tags[0]==='drawer'){
+      for(const i of new Set([this.state.drawer,0,1,2])){
+        if(i<0)continue
+        const trySpot=bestSpot(this.level,{...this.state,drawer:i},item,turned,!!this.pet)
+        if(trySpot&&this.level.byKey[trySpot.area].tag==='drawer'){
+          this.state.drawer=i;this.recalculate();o=trySpot;break
+        }
+      }
     }
-    if(!opt){
-      const n=this.level.items.indexOf(this.held.item)
-      this.aim=this.suggested={area:'floor',x:73+(n%6)*21,z:75+Math.floor(n/6)*22,turned:this.held.turned}
-      this.showUntil=now()+6000
-      this.say('Try the floor  ·  Press Enter to place')
-      return
-    }
-    const f=opt.area
-    if(f.tag==='drawer')this.state.drawer=f.index
-    this.suggested=opt.nearest(f.x+f.w/2,f.z+f.d/2).point
+    o??=bestSpot(this.level,this.state,item,turned,!!this.pet)
+    if(!o){this.say('Turn the item or put it aside with B');return}
+    const f=this.level.byKey[o.area]
+    this.suggested=this.aim=o
     this.showUntil=now()+6000
-    this.aim=this.suggested
     this.say('Try the '+names[f.tag]+'  ·  Press Enter to place',4000)
     this.dirty=true
   }
@@ -317,7 +367,7 @@ class Game{
     if(e.pointerType==='touch')return
     this.hover=this.stage.hit(x,y)
     const q=this.hover,d=this.drawerAt(x,y)
-    const label=q?.kind==='mess'?messLabel(q.m.kind):q?.kind==='item'?itemFor(q.item.id).name:q?.kind==='cat'?'Pet Marmalade':q?.kind==='box'?
+    const label=q?.kind==='mess'?messLabel(q.m.kind):q?.kind==='item'?itemFor(q.item.id).name:q?.kind==='cat'?'Pet your '+this.pet.toLowerCase():q?.kind==='box'?
       ((this.level.labels||boxNames)[q.i]+'  ·  '+q.left+' left'):q?.kind==='drawer'||d>=0?((q?.kind==='drawer'||d===this.state.drawer)?'Close drawer':'Open drawer'):null
     if(!label){this.hideTip();return}
     const tip=$('tip')
@@ -328,7 +378,8 @@ class Game{
   }
 
   controls(){
-    $('play').onclick=()=>{this.sound.play('click',.9,.5);this.menu(false)}
+    $('profile').onclick=()=>showProfile(this)
+    $('play').onclick=()=>{this.sound.play('click',.9,.5);if(!this.save.intro)showProfile(this,true);else this.menu(false)}
     $('home').onclick=()=>this.menu(true)
     $('levels').onclick=()=>this.album()
     $('badges').onclick=()=>showAwards(this)
@@ -385,7 +436,7 @@ class Game{
           this.open(di);this.aim=this.target(u,v);return
         }
         if(this.drop())return
-        this.say('Choose a spot in the room or use the storage box')
+        this.say('Pick clear floor or a surface, or use storage')
       }else if(d.hit?.kind==='cat'){
         this.event('pet');this.petTill=now()+1400;this.sound.play('soft',1.3,.72)
       }else if(d.hit?.kind==='drawer')this.open(this.state.drawer)
@@ -437,8 +488,9 @@ class Game{
       else if(k==='0')this.fit()
       else if(k==='enter'||k===' '){
         if(this.held){if(!this.drop())this.hint()}
-        else if(this.mark&&this.showUntil>now)this.clean(this.mark)
-        else if(finished(this.level,this.state))this.complete()
+        else if(this.mark&&this.showUntil>now())this.clean(this.mark)
+        else if(this.walker.busy&&k===' ')this.walker.flush()
+        else if(finished(this.level,this.state)&&!this.walker.busy)this.complete()
         else this.hint()
       }else if('123'.includes(k)&&k.length===1){
         const i=Number(k)-1
@@ -448,6 +500,7 @@ class Game{
     })
   }
   capture(){
+    this.walker.flush()
     this.photo=true
     const held=this.held
     this.held=null
@@ -475,12 +528,18 @@ class Game{
     $('panel').scrollTop=0
   }
   settings(){
-    this.panel('<h2>Little Landing</h2><div class="panorama"></div><h3>How to play</h3><p>Click a box, then choose any spot. Dragging works too. Try shelves, the floor or even the walls. Pick anything up again to move it.</p><p>Click a dresser drawer to open it. Put an item aside with the storage box or B. Open it empty-handed to find anything, even hidden items.</p><p>Tap or drag through spills and scraps to clean. Keep other belongings anywhere. R turns an item. Z undoes a move. H offers a hint. Esc cancels.</p><p>Zoom with the wheel, then drag empty space to pan.</p><p><label>Sounds &nbsp; <input id="volume" type="range" min="0" max="100" value="'+Math.round(this.sound.volume*100)+'"></label></p><div class="actions"><button id="motion" class="label"></button><button id="autoNext" class="label"></button><button id="restart" class="label">Restart room</button></div><p>'+(this.noSave?'Progress is temporary in this browser.':'Progress saves in this browser.')+'</p>')
+    this.panel('<h2>Little Landing</h2><div class="panorama"></div><h3>How to play</h3><p>Tap a box, then choose clear floor or a surface. You can also drag. Your little mover picks up and delivers each item. Choose more moves while she walks. Space finishes her queue.</p><p>Click a dresser drawer to open it. Put an item aside with the storage box or B. Open it empty-handed to find anything, even hidden items.</p><p>Tap or drag through spills and scraps to clean. Pick things up again to rearrange them. R turns an item. Z undoes a move. H offers a hint. Esc cancels.</p><p>Zoom with the wheel, then drag empty space to pan.</p><p><label>Sounds &nbsp; <input id="volume" type="range" min="0" max="100" value="'+Math.round(this.sound.volume*100)+'"></label></p><div class="actions"><button id="customize" class="label">Name & pet</button><button id="motion" class="label"></button><button id="speed" class="label"></button><button id="autoNext" class="label"></button><button id="restart" class="label">Restart room</button></div><p>'+(this.noSave?'Progress is temporary in this browser.':'Progress saves in this browser.')+'</p>')
     $('volume').oninput=e=>{this.sound.volume=Number(e.target.value)/100;this.persist()}
     $('volume').onchange=()=>this.sound.play('cup',1)
-    const label=()=>$('motion').textContent=this.motion?'Motion on':'Motion off'
+    $('customize').onclick=()=>showProfile(this)
+    const label=()=>{
+      $('motion').textContent=this.motion?'Motion on':'Motion off'
+      $('speed').textContent=this.save.fast?'Quick steps':'Normal steps'
+      $('speed').disabled=!this.motion
+    }
+    $('speed').onclick=()=>{this.save.fast=!this.save.fast;label();this.persist()}
     label()
-    $('motion').onclick=()=>{this.motion=!this.motion;label();this.persist();this.dirty=true}
+    $('motion').onclick=()=>{this.motion=!this.motion;if(!this.motion)this.walker.flush();label();this.persist();this.dirty=true}
     const autoLabel=()=>$('autoNext').textContent=this.save.auto?'Auto next on':'Auto next off'
     autoLabel()
     $('autoNext').onclick=()=>{
@@ -493,7 +552,7 @@ class Game{
     this.panel('<h2>Restart this room?</h2><p>Restore the original layout. Your other rooms stay as they are.</p><div class="actions"><button id="back" class="label">Cancel</button><button id="confirm" class="label">Restart room</button></div>')
     $('back').onclick=()=>$('panel').close()
     $('confirm').onclick=()=>{
-      $('panel').close();this.cancel();this.record();this.state=fresh(this.level);this.opened.clear();this.update()
+      $('panel').close();this.cancel();this.record();this.state=fresh(this.level,!!this.pet);this.walker=new Walker(this);this.opened.clear();this.update()
     }
   }
   storage(){
@@ -532,7 +591,7 @@ class Game{
   album(){showAlbum(this)}
   complete(){
     this.panel('<h2>All settled in</h2><div id="memory"></div><h3>'+this.level.title+'</h3><p>'+this.level.story+'</p><div class="actions"><button id="resume" class="label">Keep arranging</button><button id="next" class="big" data-icon="next">Next room</button></div>')
-    const photo=card(this.level,this.image,this.state)
+    const photo=card(this.level,this.image,this.state,this.pet)
     photo.className='memory';$('memory').append(photo)
     decorate($('content'))
     $('next').onclick=()=>{$('panel').close();this.load(this.index+1)}

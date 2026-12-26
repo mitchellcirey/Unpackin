@@ -317,6 +317,7 @@ export function kitchen(){
     story:'The woman downstairs left a sack of lemons by my door. I took her half a pie and brought home a job.',
     labels:['Cookware','Pantry','Breakfast'],
     boxes:packs([['kettle','pot','plates','bowl','toaster','cutlery'],['jam','basil','sugar','oil','coffee','recipes'],['lemons','heartCup','towel','cookies','croissant','mug']],[[116,103],[174,79],[188,135]]),
+    solids:[[4,5,36,147],[42,3,193,39],[28,129,77,48,36,24],[65,178,26,25,31,33]],
     areas:[
       area('breakfast','table',30,130,73,46,36,28,{block:[[29,130,14,18]]}),
       area('burners','hob',68,4,46,35,45),

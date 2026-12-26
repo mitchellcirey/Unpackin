@@ -10,7 +10,7 @@ const letters={
  d:['...11','...11','.1111','11.11','11.11','11.11','.1111'],
  g:['.....','.....','.1111','11.11','11.11','11.11','.1111','...11','.111.']
 }
-export function drawTitle(){
+export function drawTitle(t=0){
   const p=new Pen(149,78)
   const points=[]
   for(const [word,x0,y0] of [['Little',21,6],['Landing',14,34]]){
@@ -32,7 +32,8 @@ export function drawTitle(){
     if(j===0||j===2)p.dot(x,y,y<30?white:'#ffedaa',3,1)
     if(last)p.dot(x,y+2,y<30?'#ffcf92':'#f8955b',3,1)
   }
-  p.at(119,21,()=>{
+  const pop=Math.max(0,Math.sin(t*2.5))**5
+  p.at(119,21+2*pop,()=>{
     p.poly([-9,-5,0,-1,8,-7,8,4,0,10,-9,6],honey[1],ink)
     p.poly([-9,-5,-15,-11,-6,-12,0,-5,7,-13,15,-12,8,-6,0,-1],honey[0],ink)
     p.poly([-9,-5,-2,-8,8,-6,0,-1],dark,ink)
@@ -47,9 +48,16 @@ export function drawTitle(){
     p.line(1,-16,6,-20,green[3])
   })
   for(const [x,y,r] of [[14,20,4],[22,8,2],[134,34,4],[143,44,3],[8,58,3]]){
-    p.star(x,y,ink,r+1);p.star(x,y,white,r)
+    const s=Math.max(1,r+Math.round(Math.sin(3*t+x)))
+    p.star(x,y,ink,s+1);p.star(x,y,white,s)
   }
-  p.heart(66,67,blush[2])
+  p.heart(66,67-pop*2,blush[2])
+  const x=(t*55)%260-15
+  if(x>0&&x<138)p.fade(.7,()=>{
+    p.g.globalCompositeOperation='source-atop'
+    p.line(x,1,x-13,60,white,2)
+    p.line(x+4,1,x-9,60,white)
+  })
   for(let i=0;i<2;i++)p.line(i?74:26,67,i?109:58,cream)
   p.c.id='logo'
   p.c.setAttribute('role','img');p.c.setAttribute('aria-label','Little Landing')

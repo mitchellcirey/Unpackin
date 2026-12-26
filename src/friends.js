@@ -3,7 +3,7 @@ import { awardIcon } from './awards.js'
 const $=id=>document.getElementById(id)
 const base='https://mitchellcirey.github.io/Unpackin/'
 const avatars=['bun','bear','pothos','clock','kettle','mug','cookies','books']
-const cleanName=n=>typeof n==='string'?Array.from(n.normalize('NFC').replace(/[^\p{L}\p{N} _.'-]/gu,'').trim()).slice(0,20).join(''):''
+export const cleanName=n=>typeof n==='string'?Array.from(n.normalize('NFC').replace(/[^\p{L}\p{N} _.'-]/gu,'').trim()).slice(0,20).join(''):''
 const tag='littlelanding-'
 const uuid=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('')
 export function profile(g){

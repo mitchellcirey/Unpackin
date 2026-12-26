@@ -21,7 +21,7 @@ define('mintCup','Mint cup',[16,12],'shelf desk','cup',(p,x,y)=>cup(p,x,y,pine))
 export const awards=[
   ['hello','A fresh start','Put down your first item.','bun',a=>a.placed>=1],
   ['friend','Neighbors','Add a friend.','heartCup',a=>a.friends>=1],
-  ['cat','Cat person','Pet Marmalade.','socks',a=>a.pet],
+  ['cat','Best buddies','Give your pet a pat.','socks',a=>a.pet],
   ['first','Home sweet home','Finish one room.','mintCup',a=>a.finished>=1],
   ['dust','Sparkling','Clean up ten messes.','bowl',a=>a.clean>=10],
   ['photo','Wish you were here','Save a room photo.','photo',a=>a.photo],
